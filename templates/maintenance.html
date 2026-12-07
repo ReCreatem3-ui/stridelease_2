@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Maintenance{% endblock %}
+{% block breadcrumb %}Maintenance{% endblock %}
+{% block content %}
+<div class="reference-page-heading">
+  <div><h1>Maintenance Request</h1><p>Marikina Tower · Property service</p></div>
+  <span class="reference-logo">SL</span>
+</div>
+<nav class="maintenance-tabs" aria-label="Maintenance request status">
+  <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'maintenance' %}">All {{ counts.all }}</a>
+  <a class="{% if status_filter == 'open' %}selected{% endif %}" href="?status=open">Open {{ counts.open }}</a>
+  <a class="{% if status_filter == 'in_progress' %}selected{% endif %}" href="?status=in_progress">In Progress {{ counts.in_progress }}</a>
+  <a class="{% if status_filter == 'done' %}selected{% endif %}" href="?status=done">Done {{ counts.done }}</a>
+</nav>
+<section class="maintenance-list">
+  {% for item in items %}
+  <article class="maintenance-card priority-{{ item.priority|lower }}">
+    <div class="maintenance-copy">
+      <strong>{{ item.issue }}</strong>
+      <span>Unit {{ item.unit.unit_number }} · {{ item.unit.property.name }} · {{ item.get_priority_display }} · {{ item.created_at|date:"M j, Y" }}</span>
+    </div>
+    <span class="maintenance-status status-{{ item.status|lower }}">{{ item.get_status_display }}</span>
+    {% if item.details %}<p>{{ item.details }}</p>{% endif %}
+  </article>
+  {% empty %}
+  <p class="maintenance-empty">No maintenance requests in this view.</p>
+  {% endfor %}
+</section>
+<button class="maintenance-new" type="button" data-open-maintenance>New Request +</button>
+
+<div class="maintenance-backdrop" data-maintenance-backdrop hidden>
+  <section class="maintenance-sheet" role="dialog" aria-modal="true" aria-labelledby="maintenance-title">
+    <h2 id="maintenance-title">New Request</h2>
+    <form method="post" class="maintenance-form">{% csrf_token %}
+      <div class="field-group"><label for="{{ form.issue.id_for_label }}">Issue</label>{{ form.issue }}{% for error in form.issue.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ form.unit.id_for_label }}">Unit</label>{{ form.unit }}{% for error in form.unit.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ form.priority.id_for_label }}">Priority</label><div class="maintenance-priorities">{{ form.priority }}</div></div>
+      <div class="field-group"><label for="{{ form.details.id_for_label }}">Details</label>{{ form.details }}</div>
+      <button class="maintenance-submit" type="submit">Submit Request</button>
+      <button class="maintenance-cancel" type="button" data-close-maintenance>Cancel</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
