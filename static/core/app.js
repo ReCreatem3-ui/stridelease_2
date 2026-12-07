@@ -87,6 +87,12 @@
   if (toggle && sidebar) {
     toggle.addEventListener("click", () => sidebar.classList.toggle("sidebar-open"));
   }
+  document.querySelectorAll("[data-menu-close]").forEach((button) => {
+    button.addEventListener("click", () => sidebar && sidebar.classList.remove("sidebar-open"));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar) sidebar.classList.remove("sidebar-open");
+  });
 
   const notificationButton = document.querySelector(".notification-button");
   const notificationPanel = document.getElementById("notification-panel");
