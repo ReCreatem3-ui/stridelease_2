@@ -31,7 +31,20 @@ class PropertyForm(StyledModelForm):
 class UnitForm(StyledModelForm):
     class Meta:
         model = Unit
-        fields = ["property", "unit_number", "floor", "sq_ft", "base_tax_rate", "status"]
+        fields = ["property", "unit_number", "monthly_rent", "status", "floor", "sq_ft", "base_tax_rate"]
+        widgets = {
+            "floor": forms.HiddenInput(),
+            "sq_ft": forms.HiddenInput(),
+            "base_tax_rate": forms.HiddenInput(),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        self.fields["floor"].required = False
+        self.fields["sq_ft"].initial = 1
+        self.fields["sq_ft"].required = False
+        self.fields["base_tax_rate"].initial = 0
+        self.fields["base_tax_rate"].required = False
 
 
 class TenantForm(StyledModelForm):
