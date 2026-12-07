@@ -39,7 +39,7 @@
       <label for="drawer-property">Property</label>
       <select id="drawer-property" name="property_id" onchange="this.form.submit()">
         {% for property in workspace_properties %}
-        <option value="{{ property.pk }}">{{ property.name }}</option>
+        <option value="{{ property.pk }}" {% if request.GET.property_id == property.pk|stringformat:"s" %}selected{% endif %}>{{ property.name }}</option>
         {% empty %}
         <option value="">No properties yet</option>
         {% endfor %}
