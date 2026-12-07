@@ -36,6 +36,7 @@ class UnitForm(StyledModelForm):
             "floor": forms.HiddenInput(),
             "sq_ft": forms.HiddenInput(),
             "base_tax_rate": forms.HiddenInput(),
+            "status": forms.HiddenInput(),
         }
 
     def __init__(self, *args, user=None, **kwargs):
