@@ -7,6 +7,7 @@ from . import views
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("portfolio/", views.portfolio, name="portfolio"),
+    path("cash-flow/", views.cash_flow, name="cash_flow"),
     path("settings/", views.settings, name="settings"),
     path("accounts/password-change/", auth_views.PasswordChangeView.as_view(template_name="password_change.html", success_url="/settings/"), name="password_change"),
     path("notifications/", views.notifications, name="notifications"),
