@@ -38,6 +38,7 @@ class Unit(models.Model):
     floor = models.CharField(max_length=32, blank=True)
     sq_ft = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     base_tax_rate = models.DecimalField(max_digits=7, decimal_places=4, default=0)
+    monthly_rent = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(Decimal("0"))])
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.VACANT)
 
     class Meta:
