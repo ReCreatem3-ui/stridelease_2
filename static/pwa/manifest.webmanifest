@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "StrideLease",
+  "short_name": "StrideLease",
+  "description": "Property portfolio and lease management.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/static/pwa/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

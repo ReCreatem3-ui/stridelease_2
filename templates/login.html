@@ -4,7 +4,7 @@
 <main class="login-page">
   <section class="login-card">
     <a class="brand login-brand" href="{% url 'login' %}"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22.5 13.2 14l5.2 5.2L27 9.5M18.5 9.5H27V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-name">stride<span>lease</span></span></a>
-    <p class="eyebrow">WELCOME BACK</p><h1>Sign in to your workspace</h1><p class="login-subtitle">Manage your portfolio, all in one place.</p>
+    <p class="eyebrow">WELCOME BACK</p><h1>Welcome back</h1><p class="login-subtitle">Sign in to manage your properties and leases.</p>
     <form method="post" class="record-form login-form">{% csrf_token %}
       {% if form.errors %}<div class="login-error">Your username or password didn’t match. Please try again.</div>{% endif %}
       <div class="field-group"><label for="{{ form.username.id_for_label }}">Username</label><input class="form-input" type="text" name="username" id="{{ form.username.id_for_label }}" autocomplete="username" required autofocus></div>

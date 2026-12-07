@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Portfolio{% endblock %}
+{% block breadcrumb %}Portfolio{% endblock %}
+{% block content %}
+<div class="mobile-page-heading">
+  <div><p class="eyebrow">MARKINA TOWER · SAMPLE DATA</p><h1>Units</h1></div>
+  <span class="portfolio-mark">SL</span>
+</div>
+<nav class="unit-filters" aria-label="Filter units">
+  <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'portfolio' %}">All <b>{{ counts.all }}</b></a>
+  <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active">Active <b>{{ counts.active }}</b></a>
+  <a class="filter-expiring {% if status_filter == 'expiring' %}selected{% endif %}" href="{% url 'portfolio' %}?status=expiring">Expiring <b>{{ counts.expiring }}</b></a>
+  <a class="filter-overdue {% if status_filter == 'overdue' %}selected{% endif %}" href="{% url 'portfolio' %}?status=overdue">Overdue <b>{{ counts.overdue }}</b></a>
+  <a class="filter-vacant {% if status_filter == 'vacant' %}selected{% endif %}" href="{% url 'portfolio' %}?status=vacant">Vacant <b>{{ counts.vacant }}</b></a>
+</nav>
+<section class="unit-grid" aria-label="Units">
+  {% for unit in units %}
+  <article class="unit-tile unit-{{ unit.status|lower }}">
+    <strong>{{ unit.unit_number }}</strong>
+    <span>{{ unit.property.name }}</span>
+    <small>{% if unit.status == "OCCUPIED" %}Active{% else %}{{ unit.get_status_display }}{% endif %}</small>
+  </article>
+  {% empty %}
+  <div class="unit-empty"><strong>No units in this view</strong><p>Add a unit or choose another status filter.</p></div>
+  {% endfor %}
+</section>
+<details class="add-unit-panel" {% if form.errors %}open{% endif %}>
+  <summary><span>＋</span> Add Unit</summary>
+  <form method="post" class="record-form">{% csrf_token %}
+    {% for field in form %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+    <button class="button button-primary full-button" type="submit">Save Unit</button>
+  </form>
+</details>
+{% endblock %}

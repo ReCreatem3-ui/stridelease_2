@@ -3,8 +3,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="StrideLease">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="{% static 'pwa/manifest.webmanifest' %}">
+  <link rel="icon" href="{% static 'pwa/icon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'pwa/icon.svg' %}">
   <title>{% block title %}Stridelease{% endblock %} · Stridelease</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +59,7 @@
       <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
       <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
       <div class="topbar-right">
+        <button class="install-app-button" type="button" data-install-app hidden>Install app</button>
         <span class="topbar-date">{% now "D, M j" %}</span>
         <div class="notification-control">
           <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel" data-notifications-url="{% url 'notifications' %}"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-indicator" hidden></i></button>
@@ -67,6 +75,12 @@
       {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
       {% block content %}{% endblock %}
     </section>
+    <nav class="mobile-bottom-nav" aria-label="Primary navigation">
+      <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
+      <a class="{% if active_page == 'portfolio' %}active{% endif %}" href="{% url 'portfolio' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg><span>Portfolio</span></a>
+      <a class="{% if active_page == 'payments' %}active{% endif %}" href="{% url 'records' 'payments' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M7 14h4"/></svg><span>Ledger</span></a>
+      <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'settings' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2-.1-1.7-2.9.1-.2a1.7 1.7 0 0 0-.3-1.7l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 .9-1.5l.1-.2 2.9-1.7.2.1a1.7 1.7 0 0 0 1.7-.3l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.5.9l.2.1 1.7 2.9-.1.2a1.7 1.7 0 0 0 .3 1.7l.1.2v3.4z"/></svg><span>Settings</span></a>
+    </nav>
   </main>
 </div>
 {% else %}
