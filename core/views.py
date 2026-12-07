@@ -370,3 +370,11 @@ def portfolio(request):
         "status_filter": status_filter,
         "form": form,
     })
+
+
+
+@login_required
+def settings(request):
+    return render(request, "settings.html", {
+        "active_page": "settings",
+    })
