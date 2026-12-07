@@ -261,3 +261,35 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .login-card { padding: 29px 23px; }
   .notification-popover { right: -38px; }
 }
+
+
+/* PWA installation and mobile viewport refinements */
+.install-app-button {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid #dce8fb;
+  border-radius: 7px;
+  color: #3478e5;
+  background: #f5f9ff;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+}
+.install-app-button:hover { background: #eaf2ff; }
+.install-app-button[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    padding-top: env(safe-area-inset-top);
+    height: calc(58px + env(safe-area-inset-top));
+  }
+  .page-content { padding-bottom: calc(35px + env(safe-area-inset-bottom)); }
+  .metric-card, .panel { box-shadow: 0 2px 8px #14233b08; }
+}
+@media (display-mode: standalone) {
+  .topbar { -webkit-user-select: none; user-select: none; }
+}
