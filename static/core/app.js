@@ -28,6 +28,21 @@
     });
   }
 
+  const maintenanceBackdrop = document.querySelector("[data-maintenance-backdrop]");
+  const openMaintenance = document.querySelector("[data-open-maintenance]");
+  const closeMaintenance = document.querySelector("[data-close-maintenance]");
+  const setMaintenanceSheet = (open) => {
+    if (!maintenanceBackdrop) return;
+    maintenanceBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openMaintenance) openMaintenance.addEventListener("click", () => setMaintenanceSheet(true));
+  if (closeMaintenance) closeMaintenance.addEventListener("click", () => setMaintenanceSheet(false));
+  if (maintenanceBackdrop) maintenanceBackdrop.addEventListener("click", (event) => {
+    if (event.target === maintenanceBackdrop) setMaintenanceSheet(false);
+  });
+  if (maintenanceBackdrop && maintenanceBackdrop.querySelector(".field-error")) setMaintenanceSheet(true);
+
   document.querySelectorAll("[data-pref]").forEach((input) => {
     const key = "stridelease-pref-" + input.dataset.pref;
     const saved = localStorage.getItem(key);
