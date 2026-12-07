@@ -68,7 +68,7 @@
         <div class="notification-control">
           <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel" data-notifications-url="{% url 'notifications' %}"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-indicator" hidden></i></button>
           <section class="notification-popover" id="notification-panel" aria-label="Notifications" hidden>
-            <div class="notification-heading"><div><h2>Notifications</h2><p>Updates for your portfolio</p></div><button type="button" class="notification-close" data-notifications-close aria-label="Close notifications">×</button></div>
+            <div class="notification-heading"><div><h2>Notifications</h2><p>Updates for your portfolio</p><a class="notification-view-all" href="{% url 'notification_center' %}">View all</a></div><button type="button" class="notification-close" data-notifications-close aria-label="Close notifications">×</button></div>
             <div class="notification-list" data-notification-list aria-live="polite"><p class="notification-state">Loading notifications…</p></div>
           </section>
         </div>
