@@ -2,33 +2,46 @@
 {% block title %}Portfolio{% endblock %}
 {% block breadcrumb %}Portfolio{% endblock %}
 {% block content %}
-<div class="mobile-page-heading">
-  <div><p class="eyebrow">MARKINA TOWER · SAMPLE DATA</p><h1>Units</h1></div>
-  <span class="portfolio-mark">SL</span>
+<div class="portfolio-reference-heading">
+  <div><h1>Units</h1><p>{% if properties_count %}{{ properties_count }} properties{% else %}Your property portfolio{% endif %}</p></div>
+  <span class="portfolio-reference-logo">SL</span>
 </div>
-<nav class="unit-filters" aria-label="Filter units">
-  <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'portfolio' %}">All <b>{{ counts.all }}</b></a>
-  <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active">Active <b>{{ counts.active }}</b></a>
-  <a class="filter-expiring {% if status_filter == 'expiring' %}selected{% endif %}" href="{% url 'portfolio' %}?status=expiring">Expiring <b>{{ counts.expiring }}</b></a>
-  <a class="filter-overdue {% if status_filter == 'overdue' %}selected{% endif %}" href="{% url 'portfolio' %}?status=overdue">Overdue <b>{{ counts.overdue }}</b></a>
-  <a class="filter-vacant {% if status_filter == 'vacant' %}selected{% endif %}" href="{% url 'portfolio' %}?status=vacant">Vacant <b>{{ counts.vacant }}</b></a>
+<nav class="portfolio-status-filters" aria-label="Filter units">
+  <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active">Active</a>
+  <a class="filter-expiring {% if status_filter == 'expiring' %}selected{% endif %}" href="{% url 'portfolio' %}?status=expiring">Expiring</a>
+  <a class="filter-overdue {% if status_filter == 'overdue' %}selected{% endif %}" href="{% url 'portfolio' %}?status=overdue">Overdue</a>
+  <a class="filter-vacant {% if status_filter == 'vacant' %}selected{% endif %}" href="{% url 'portfolio' %}?status=vacant">Vacant</a>
 </nav>
-<section class="unit-grid" aria-label="Units">
+
+<section class="portfolio-unit-grid" aria-label="Property units">
   {% for unit in units %}
-  <article class="unit-tile unit-{{ unit.status|lower }}">
+  <article class="portfolio-unit-card unit-card-{{ unit.status|lower }}">
     <strong>{{ unit.unit_number }}</strong>
-    <span>{{ unit.property.name }}</span>
-    <small>{% if unit.status == "OCCUPIED" %}Active{% else %}{{ unit.get_status_display }}{% endif %}</small>
+    <span class="unit-status-pill">{% if unit.status == "OCCUPIED" %}Active{% else %}{{ unit.get_status_display }}{% endif %}</span>
   </article>
   {% empty %}
-  <div class="unit-empty"><strong>No units in this view</strong><p>Add a unit or choose another status filter.</p></div>
+  <div class="portfolio-no-units">
+    <strong>No units found</strong>
+    <p>There are no units in this category yet.</p>
+  </div>
   {% endfor %}
 </section>
-<details class="add-unit-panel" {% if form.errors %}open{% endif %}>
-  <summary><span>＋</span> Add Unit</summary>
-  <form method="post" class="record-form">{% csrf_token %}
-    {% for field in form %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
-    <button class="button button-primary full-button" type="submit">Save Unit</button>
-  </form>
-</details>
+
+<button class="portfolio-add-unit" type="button" data-open-unit>Add Unit <span>＋</span></button>
+
+<div class="unit-sheet-backdrop" data-unit-backdrop {% if form.errors %}{% else %}hidden{% endif %}>
+  <section class="unit-sheet" role="dialog" aria-modal="true" aria-labelledby="unit-sheet-title">
+    <h2 id="unit-sheet-title">Add unit</h2>
+    <form method="post" class="unit-sheet-form">
+      {% csrf_token %}
+      <div class="field-group"><label for="{{ form.unit_number.id_for_label }}">Unit number</label>{{ form.unit_number }}{% for error in form.unit_number.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ form.property.id_for_label }}">Property</label>{{ form.property }}{% for error in form.property.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ form.monthly_rent.id_for_label }}">Monthly Rent</label>{{ form.monthly_rent }}{% for error in form.monthly_rent.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ form.status.id_for_label }}">Status</label><div class="unit-status-toggle">{{ form.status }}</div>{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      {{ form.floor }}{{ form.sq_ft }}{{ form.base_tax_rate }}
+      <button class="unit-sheet-save" type="submit">Save Unit</button>
+      <button class="unit-sheet-cancel" type="button" data-close-unit>Cancel</button>
+    </form>
+  </section>
+</div>
 {% endblock %}
