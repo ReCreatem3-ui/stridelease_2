@@ -14,8 +14,8 @@ from django.utils import timezone
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .forms import LeaseForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Lease, Payment, Property, RenewalNotice, Tenant, Unit
+from .forms import LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
+from .models import ActionLog, Lease, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -419,4 +419,46 @@ def cash_flow(request):
         "overdue": overdue,
         "recent_payments": recent_payments,
         "payment_form": payment_form,
+    })
+
+
+
+@login_required
+def maintenance(request):
+    form = MaintenanceRequestForm(
+        request.POST if request.method == "POST" else None,
+        user=request.user,
+    )
+    if request.method == "POST" and form.is_valid():
+        item = form.save()
+        ActionLog.objects.create(
+            user=request.user,
+            action_type="maintenance.created",
+            payload_snapshot={"id": item.pk, "issue": item.issue},
+        )
+        messages.success(request, "Maintenance request submitted.")
+        return redirect("maintenance")
+
+    owned = MaintenanceRequest.objects.filter(
+        unit__property__owner=request.user
+    ).select_related("unit__property")
+    status_filter = request.GET.get("status", "all").upper()
+    status_values = {
+        "OPEN": MaintenanceRequest.Status.OPEN,
+        "IN_PROGRESS": MaintenanceRequest.Status.IN_PROGRESS,
+        "DONE": MaintenanceRequest.Status.DONE,
+    }
+    items = owned.filter(status=status_values[status_filter]) if status_filter in status_values else owned
+    counts = {
+        "all": owned.count(),
+        "open": owned.filter(status=MaintenanceRequest.Status.OPEN).count(),
+        "in_progress": owned.filter(status=MaintenanceRequest.Status.IN_PROGRESS).count(),
+        "done": owned.filter(status=MaintenanceRequest.Status.DONE).count(),
+    }
+    return render(request, "maintenance.html", {
+        "active_page": "maintenance",
+        "items": items[:50],
+        "counts": counts,
+        "status_filter": status_filter.lower(),
+        "form": form,
     })
