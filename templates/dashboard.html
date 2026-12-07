@@ -2,7 +2,7 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">{% now "l, F j, Y" %}</p><h1>Good to see you, {{ user.first_name|default:user.username }} <span class="wave">✦</span></h1><p class="heading-subtitle">Here’s what’s happening across your portfolio.</p></div>
+  <div><p class="eyebrow">PORTFOLIO SUMMARY</p><h1>Good to see you, {{ user.first_name|default:user.username }} <span class="wave">✦</span></h1><p class="heading-subtitle">{% now "F Y" %} · Here’s what’s happening across your portfolio.</p></div>
   <a class="button button-primary" href="{% url 'records' 'payments' %}"><span class="button-plus">＋</span> Log a payment</a>
 </div>
 
