@@ -37,7 +37,7 @@
       <div class="field-group"><label for="{{ form.unit_number.id_for_label }}">Unit number</label>{{ form.unit_number }}{% for error in form.unit_number.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
       <div class="field-group"><label for="{{ form.property.id_for_label }}">Property</label>{{ form.property }}{% for error in form.property.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
       <div class="field-group"><label for="{{ form.monthly_rent.id_for_label }}">Monthly Rent</label>{{ form.monthly_rent }}{% for error in form.monthly_rent.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
-      <div class="field-group"><label for="{{ form.status.id_for_label }}">Status</label><div class="unit-status-toggle">{{ form.status }}</div>{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label>Status</label><div class="unit-status-toggle" data-unit-status-toggle><button type="button" data-unit-status="VACANT">Vacant</button><button type="button" data-unit-status="OCCUPIED">Active</button></div>{{ form.status }}{% for error in form.status.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
       {{ form.floor }}{{ form.sq_ft }}{{ form.base_tax_rate }}
       <button class="unit-sheet-save" type="submit">Save Unit</button>
       <button class="unit-sheet-cancel" type="button" data-close-unit>Cancel</button>
