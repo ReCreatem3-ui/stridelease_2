@@ -142,3 +142,28 @@ class ActionLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class MaintenanceRequest(models.Model):
+    class Priority(models.TextChoices):
+        URGENT = "URGENT", "Urgent"
+        NORMAL = "NORMAL", "Normal"
+        LOW = "LOW", "Low"
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        IN_PROGRESS = "IN_PROGRESS", "In Progress"
+        DONE = "DONE", "Done"
+
+    unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name="maintenance_requests")
+    issue = models.CharField(max_length=160)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
+    details = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.issue} · {self.unit}"
