@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Cash Flow{% endblock %}
+{% block breadcrumb %}Cash Flow{% endblock %}
+{% block content %}
+<div class="reference-page-heading">
+  <div><h1>Cash Flow</h1><p>{{ today|date:"F Y" }} · Payment activity</p></div>
+  <span class="reference-logo">SL</span>
+</div>
+
+<section class="cash-summary-grid" aria-label="Cash flow summary">
+  <article class="cash-summary-card"><strong>₱{{ income|floatformat:0|intcomma }}</strong><span><i class="dot income-dot"></i>Income</span></article>
+  <article class="cash-summary-card"><strong>₱{{ expenses|floatformat:0|intcomma }}</strong><span><i class="dot expense-dot"></i>Expenses</span></article>
+  <article class="cash-summary-card"><strong>₱{{ net_cash_flow|floatformat:0|intcomma }}</strong><span><i class="dot net-dot"></i>Net cash flow</span></article>
+  <article class="cash-summary-card"><strong>₱{{ overdue|floatformat:0|intcomma }}</strong><span><i class="dot overdue-dot"></i>Overdue</span></article>
+</section>
+
+<div class="cash-list-heading"><h2>Recent Payments</h2><a href="{% url 'records' 'payments' %}">view all</a></div>
+<section class="cash-payment-list" aria-label="Recent payments">
+  {% for payment in recent_payments %}
+  <article class="cash-payment-row">
+    <div><strong>Unit {{ payment.lease.unit.unit_number }} · Rent</strong><small>{{ payment.lease.unit.property.name }} · {{ payment.payment_date|date:"M j, Y" }}</small></div>
+    <b>₱{{ payment.amount|floatformat:0|intcomma }}</b>
+  </article>
+  {% empty %}
+  <div class="cash-empty">No payments recorded yet.</div>
+  {% endfor %}
+</section>
+
+<button class="cash-add-payment" type="button" data-open-payment>Manual Payment Ledger +</button>
+
+<div class="payment-sheet-backdrop" data-payment-backdrop hidden>
+  <section class="payment-sheet" role="dialog" aria-modal="true" aria-labelledby="payment-sheet-title">
+    <h2 id="payment-sheet-title">Log Payment</h2>
+    <form method="post" class="payment-sheet-form">
+      {% csrf_token %}
+      <div class="field-group"><label for="{{ payment_form.lease.id_for_label }}">Unit</label>{{ payment_form.lease }}{% for error in payment_form.lease.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ payment_form.amount.id_for_label }}">Amount</label>{{ payment_form.amount }}{% for error in payment_form.amount.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ payment_form.payment_date.id_for_label }}">Payment date</label>{{ payment_form.payment_date }}{% for error in payment_form.payment_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="field-group"><label for="{{ payment_form.status.id_for_label }}">Status</label>{{ payment_form.status }}</div>
+      <div class="field-group"><label for="{{ payment_form.notes.id_for_label }}">Notes</label>{{ payment_form.notes }}</div>
+      <button class="cash-sheet-save" type="submit">Save Payment</button>
+      <button class="cash-sheet-cancel" type="button" data-close-payment>Cancel</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
