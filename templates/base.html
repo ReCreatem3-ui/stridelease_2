@@ -32,7 +32,7 @@
       <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>Overview</span>
       </a>
-      <a class="nav-link {% if active_page == 'properties' or active_page == 'units' %}active{% endif %}" href="{% url 'records' 'properties' %}">
+      <a class="nav-link {% if active_page == 'properties' or active_page == 'units' %}active{% endif %}" href="{% url 'portfolio' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4"/></svg><span>Portfolio &amp; units</span>
       </a>
       <a class="nav-link {% if active_page == 'leases' %}active{% endif %}" href="{% url 'records' 'leases' %}">
@@ -44,7 +44,7 @@
       <a class="nav-link {% if active_page == 'maintenance' %}active{% endif %}" href="{% url 'maintenance' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a5 5 0 0 0 6 6l-9 9-4-4 9-9a5 5 0 0 0-2-6Z"/></svg><span>Maintenance</span>
       </a>
-      <a class="nav-link {% if active_page == 'payments' %}active{% endif %}" href="{% url 'records' 'payments' %}">
+      <a class="nav-link {% if active_page == 'payments' %}active{% endif %}" href="{% url 'cash_flow' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span>Cash flow</span>
       </a>
     </nav>
