@@ -1092,3 +1092,7 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .sidebar.sidebar-open ~ .drawer-scrim { opacity:1; pointer-events:auto; }
   .sidebar.sidebar-open { box-shadow:12px 0 25px #0002; }
 }
+
+.unit-status-toggle { display:grid; grid-template-columns:1fr 1fr; gap:3px; min-height:38px; padding:3px; border-radius:9px; background:#cbd0d7; }
+.unit-status-toggle button { border:0; border-radius:7px; color:#63748d; background:transparent; font-size:12px; cursor:pointer; }
+.unit-status-toggle button.selected { color:#111827; background:#fff; box-shadow:0 1px 2px #17233a18; }
