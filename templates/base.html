@@ -23,38 +23,54 @@
 {% if user.is_authenticated %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
+    <a class="brand desktop-drawer-brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
       <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22.5 13.2 14l5.2 5.2L27 9.5M18.5 9.5H27V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span class="brand-name">stride<span>lease</span></span>
     </a>
-    <div class="workspace-label">WORKSPACE</div>
+    <div class="mobile-drawer-header">
+      <div class="drawer-user-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+      <div class="drawer-user-copy">
+        <strong>{{ user.get_full_name|default:user.username }}</strong>
+        <small>{{ user.email|default:"Property Manager" }} · {% if user.is_staff %}Admin{% else %}Property Manager{% endif %}</small>
+      </div>
+      <button type="button" class="drawer-close" data-menu-close aria-label="Close navigation">×</button>
+    </div>
+    <form class="drawer-property-form" method="get" action="{% url 'portfolio' %}">
+      <label for="drawer-property">Property</label>
+      <select id="drawer-property" name="property_id" onchange="this.form.submit()">
+        {% for property in workspace_properties %}
+        <option value="{{ property.pk }}">{{ property.name }}</option>
+        {% empty %}
+        <option value="">No properties yet</option>
+        {% endfor %}
+      </select>
+    </form>
+    <div class="workspace-label">MANAGE</div>
     <nav class="main-nav" aria-label="Main navigation">
-      <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg><span>Overview</span>
-      </a>
-      <a class="nav-link {% if active_page == 'properties' or active_page == 'units' %}active{% endif %}" href="{% url 'portfolio' %}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4"/></svg><span>Portfolio &amp; units</span>
-      </a>
-      <a class="nav-link {% if active_page == 'leases' %}active{% endif %}" href="{% url 'records' 'leases' %}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M9 13h6M9 17h6"/></svg><span>Lease directory</span>
-      </a>
       <a class="nav-link {% if active_page == 'tenants' %}active{% endif %}" href="{% url 'records' 'tenants' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14a5.8 5.8 0 0 1 3.5 5.3"/></svg><span>Tenants</span>
+      </a>
+      <a class="nav-link {% if active_page == 'leases' %}active{% endif %}" href="{% url 'records' 'leases' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M9 13h6M9 17h6"/></svg><span>Leases</span>
       </a>
       <a class="nav-link {% if active_page == 'maintenance' %}active{% endif %}" href="{% url 'maintenance' %}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6a5 5 0 0 0 6 6l-9 9-4-4 9-9a5 5 0 0 0-2-6Z"/></svg><span>Maintenance</span>
       </a>
+      <span class="nav-link nav-link-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg><span>Documents</span></span>
       <a class="nav-link {% if active_page == 'payments' %}active{% endif %}" href="{% url 'cash_flow' %}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span>Cash flow</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M7 14h4"/></svg><span>Reports</span>
       </a>
     </nav>
-    <div class="sidebar-bottom">
-      <div class="help-card"><span class="help-icon">?</span><div><strong>Need a hand?</strong><small>Explore your workspace</small></div><span class="help-arrow">↗</span></div>
-      <div class="profile">
-        <div class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
-        <div class="profile-copy"><strong>{{ user.get_full_name|default:user.username }}</strong><small>Property manager</small></div>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="switch-account-button" type="submit" title="Sign out and return to the sign-in page">Switch account ↗</button></form>
-      </div>
+    <div class="workspace-label drawer-admin-label">ADMIN</div>
+    <nav class="main-nav drawer-admin-nav" aria-label="Administration">
+      {% if user.is_staff %}<a class="nav-link" href="/admin/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3 8-8 11-5-3-8-6-8-11V5z"/></svg><span>Admin Console</span></a>{% else %}<span class="nav-link nav-link-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3 8-8 11-5-3-8-6-8-11V5z"/></svg><span>Admin Console</span></span>{% endif %}
+      <span class="nav-link nav-link-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8h5M19.5 5.5v5"/></svg><span>Teams &amp; roles</span></span>
+      <a class="nav-link {% if active_page == 'portfolio' or active_page == 'properties' %}active{% endif %}" href="{% url 'portfolio' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01"/></svg><span>Properties</span></a>
+      <span class="nav-link nav-link-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Audit Log</span></span>
+    </nav>
+    <div class="sidebar-bottom mobile-drawer-footer">
+      <span class="drawer-help">◉　Help &amp; Support</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="drawer-logout" type="submit">↪　Log Out</button></form>
     </div>
   </aside>
   <main class="main-area">
