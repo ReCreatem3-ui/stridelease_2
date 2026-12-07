@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+{% block body_class %}notifications-page{% endblock %}
+{% block content %}
+<header class="notification-screen-header">
+  <a href="{% url 'dashboard' %}" aria-label="Back">‹</a>
+  <strong>Notification</strong>
+  <button type="button" data-mark-all-read aria-label="Mark all as read">✓</button>
+</header>
+<div class="notification-page-heading">
+  <div><h1>Notifications</h1><p><span data-unread-count>{{ alert_count }}</span> unread · Your activity</p></div>
+  <span class="notification-brand-mark">SL</span>
+</div>
+<section class="notification-page-list" aria-label="Notifications">
+  {% for alert in alerts %}
+  <a class="notification-page-card notification-page-{{ alert.type }}" href="{{ alert.url }}" data-alert-id="{{ alert.type }}|{{ alert.date }}|{{ alert.title|escape }}">
+    <span class="notification-page-icon">{% if alert.type == "lease" %}▤{% elif alert.type == "payment" %}!{% elif alert.type == "maintenance" %}⚒{% else %}↻{% endif %}</span>
+    <span class="notification-page-copy">
+      <strong>{{ alert.title }}</strong>
+      <small>{{ alert.message }}</small>
+      <small class="notification-time">{{ alert.date }}</small>
+    </span>
+    <i class="notification-unread-dot" aria-label="Unread"></i>
+  </a>
+  {% empty %}
+  <div class="notification-page-empty">You're all caught up.</div>
+  {% endfor %}
+</section>
+{% endblock %}
