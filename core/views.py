@@ -1,11 +1,13 @@
 from datetime import timedelta
+from pathlib import Path
 from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
-from django.http import JsonResponse
+from django.conf import settings
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -318,3 +320,12 @@ def notifications(request):
 
     alerts.sort(key=lambda alert: alert["date"])
     return JsonResponse({"notifications": alerts[:20], "alert_count": len(alerts[:20])})
+
+
+
+def service_worker(request):
+    worker_path = Path(settings.BASE_DIR) / "static" / "pwa" / "service-worker.js"
+    response = HttpResponse(worker_path.read_text(encoding="utf-8"), content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
