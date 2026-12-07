@@ -368,6 +368,7 @@ def portfolio(request):
         "units": units,
         "counts": counts,
         "status_filter": status_filter,
+        "properties_count": Property.objects.filter(owner=request.user).count(),
         "form": form,
     })
 
