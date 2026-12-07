@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+import json
 from decimal import Decimal
 
 from django.contrib import messages
@@ -296,7 +297,7 @@ def notifications(request):
             {
                 "type": "payment",
                 "title": f"Overdue payment: {payment.lease.tenant.company_name}",
-                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ${payment.amount:.2f}",
+                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
                 "url": reverse("records", kwargs={"kind": "payments"}),
                 "date": payment.payment_date.isoformat(),
             }
