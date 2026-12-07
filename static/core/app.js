@@ -28,6 +28,21 @@
     });
   }
 
+  const unitBackdrop = document.querySelector("[data-unit-backdrop]");
+  const openUnit = document.querySelector("[data-open-unit]");
+  const closeUnit = document.querySelector("[data-close-unit]");
+  const setUnitSheet = (open) => {
+    if (!unitBackdrop) return;
+    unitBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openUnit) openUnit.addEventListener("click", () => setUnitSheet(true));
+  if (closeUnit) closeUnit.addEventListener("click", () => setUnitSheet(false));
+  if (unitBackdrop) unitBackdrop.addEventListener("click", (event) => {
+    if (event.target === unitBackdrop) setUnitSheet(false);
+  });
+  if (unitBackdrop && unitBackdrop.querySelector(".field-error")) setUnitSheet(true);
+
   const maintenanceBackdrop = document.querySelector("[data-maintenance-backdrop]");
   const openMaintenance = document.querySelector("[data-open-maintenance]");
   const closeMaintenance = document.querySelector("[data-close-maintenance]");
