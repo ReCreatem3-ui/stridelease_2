@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Lease, Payment, Property, Tenant, Unit
+from .models import Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
 
 
 class StyledModelForm(forms.ModelForm):
@@ -55,3 +55,16 @@ class PaymentForm(StyledModelForm):
         model = Payment
         fields = ["lease", "payment_date", "amount", "status", "notes"]
         widgets = {"payment_date": forms.DateInput(attrs={"type": "date"})}
+
+
+
+class MaintenanceRequestForm(StyledModelForm):
+    class Meta:
+        model = MaintenanceRequest
+        fields = ["issue", "unit", "priority", "details"]
+        widgets = {"details": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        if user is not None:
+            self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
