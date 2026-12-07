@@ -378,3 +378,45 @@ def settings(request):
     return render(request, "settings.html", {
         "active_page": "settings",
     })
+
+
+
+@login_required
+def cash_flow(request):
+    today = timezone.localdate()
+    payment_form = PaymentForm(
+        request.POST if request.method == "POST" else None,
+        user=request.user,
+    )
+    if request.method == "POST" and payment_form.is_valid():
+        payment = payment_form.save()
+        ActionLog.objects.create(
+            user=request.user,
+            action_type="payment.created",
+            payload_snapshot={"id": payment.pk, "amount": str(payment.amount)},
+        )
+        messages.success(request, "Payment recorded.")
+        return redirect("cash_flow")
+
+    owned_payments = Payment.objects.filter(
+        lease__unit__property__owner=request.user,
+        lease__tenant__owner=request.user,
+    ).select_related("lease__unit__property", "lease__tenant")
+    month_payments = owned_payments.filter(
+        payment_date__year=today.year,
+        payment_date__month=today.month,
+    )
+    income = month_payments.filter(status=Payment.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    overdue = owned_payments.filter(status=Payment.Status.OVERDUE).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    expenses = Decimal("0.00")  # No expense ledger exists in the current data model.
+    recent_payments = owned_payments.order_by("-payment_date", "-created_at")[:8]
+    return render(request, "cash_flow.html", {
+        "active_page": "payments",
+        "today": today,
+        "income": income,
+        "expenses": expenses,
+        "net_cash_flow": income - expenses,
+        "overdue": overdue,
+        "recent_payments": recent_payments,
+        "payment_form": payment_form,
+    })
