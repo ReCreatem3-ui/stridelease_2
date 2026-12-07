@@ -157,6 +157,26 @@
     });
   }
 
+  const notificationCards = document.querySelectorAll("[data-alert-id]");
+  const unreadCount = document.querySelector("[data-unread-count]");
+  const markAllRead = document.querySelector("[data-mark-all-read]");
+  const refreshUnreadCount = () => {
+    const count = document.querySelectorAll("[data-alert-id]:not(.is-read)").length;
+    if (unreadCount) unreadCount.textContent = String(count);
+  };
+  notificationCards.forEach((card) => {
+    const key = "stridelease-read-" + card.dataset.alertId;
+    if (localStorage.getItem(key) === "true") card.classList.add("is-read");
+    card.addEventListener("click", () => localStorage.setItem(key, "true"));
+  });
+  if (markAllRead) markAllRead.addEventListener("click", () => {
+    notificationCards.forEach((card) => {
+      card.classList.add("is-read");
+      localStorage.setItem("stridelease-read-" + card.dataset.alertId, "true");
+    });
+    refreshUnreadCount();
+  });
+  refreshUnreadCount();
   const chart = document.getElementById("cash-chart");
   const labelsTarget = document.getElementById("chart-labels");
   const labelsNode = document.getElementById("chart-label-data");
