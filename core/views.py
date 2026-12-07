@@ -329,3 +329,44 @@ def service_worker(request):
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-cache"
     return response
+
+
+
+@login_required
+def portfolio(request):
+    form = UnitForm(request.POST if request.method == "POST" else None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        unit = form.save()
+        ActionLog.objects.create(
+            user=request.user,
+            action_type="unit.created",
+            payload_snapshot={"id": unit.pk, "label": str(unit)},
+        )
+        messages.success(request, "Unit added to your portfolio.")
+        return redirect("portfolio")
+
+    all_units = Unit.objects.filter(property__owner=request.user).select_related("property")
+    status_filter = request.GET.get("status", "all").lower()
+    status_map = {
+        "active": Unit.Status.OCCUPIED,
+        "expiring": Unit.Status.EXPIRING,
+        "overdue": Unit.Status.OVERDUE,
+        "vacant": Unit.Status.VACANT,
+    }
+    units = all_units
+    if status_filter in status_map:
+        units = units.filter(status=status_map[status_filter])
+    counts = {
+        "all": all_units.count(),
+        "active": all_units.filter(status=Unit.Status.OCCUPIED).count(),
+        "expiring": all_units.filter(status=Unit.Status.EXPIRING).count(),
+        "overdue": all_units.filter(status=Unit.Status.OVERDUE).count(),
+        "vacant": all_units.filter(status=Unit.Status.VACANT).count(),
+    }
+    return render(request, "portfolio.html", {
+        "active_page": "portfolio",
+        "units": units,
+        "counts": counts,
+        "status_filter": status_filter,
+        "form": form,
+    })
