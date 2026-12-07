@@ -12,6 +12,7 @@ urlpatterns = [
     path("settings/", views.settings, name="settings"),
     path("accounts/password-change/", auth_views.PasswordChangeView.as_view(template_name="password_change.html", success_url="/settings/"), name="password_change"),
     path("notifications/", views.notifications, name="notifications"),
+    path("notification-center/", views.notification_center, name="notification_center"),
     path("<str:kind>/<int:record_id>/edit/", views.edit_record, name="edit_record"),
     path("<str:kind>/<int:record_id>/delete/", views.delete_record, name="delete_record"),
     path("<str:kind>/", views.records, name="records"),
