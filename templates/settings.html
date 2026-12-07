@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+{% block content %}
+<div class="mobile-page-heading"><div><p class="eyebrow">ACCOUNT PREFERENCES</p><h1>Settings</h1></div></div>
+<section class="settings-profile panel">
+  <div class="settings-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+  <div><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.email|default:"No email address added" }}</span></div>
+</section>
+<section class="settings-section panel">
+  <h2>Account</h2>
+  <a class="settings-row" href="{% url 'password_change' %}"><span><strong>Change password</strong><small>Update your account password</small></span><b>›</b></a>
+  <div class="settings-row"><span><strong>Username</strong><small>{{ user.username }}</small></span></div>
+  <div class="settings-row"><span><strong>Account type</strong><small>Property Manager</small></span></div>
+</section>
+<section class="settings-section panel">
+  <h2>Workspace</h2>
+  <a class="settings-row" href="{% url 'records' 'properties' %}"><span><strong>Properties</strong><small>Manage your property records</small></span><b>›</b></a>
+  <a class="settings-row" href="{% url 'records' 'tenants' %}"><span><strong>Tenants</strong><small>Manage tenant records</small></span><b>›</b></a>
+  <a class="settings-row" href="{% url 'records' 'leases' %}"><span><strong>Leases</strong><small>Review lease agreements</small></span><b>›</b></a>
+</section>
+<form method="post" action="{% url 'logout' %}" class="settings-logout">{% csrf_token %}<button type="submit">Log out</button></form>
+{% endblock %}
