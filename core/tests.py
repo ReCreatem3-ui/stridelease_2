@@ -217,6 +217,47 @@ class DashboardTests(TestCase):
         self.assertTrue(any("Northstar Studio" in alert["title"] for alert in alerts))
         self.assertFalse(any("Secret Company" in alert["title"] for alert in alerts))
 
+    def test_portfolio_add_unit_saves_monthly_rent_and_status(self):
+        response = self.client.post(
+            reverse("portfolio"),
+            {
+                "property": self.property.pk,
+                "unit_number": "12B",
+                "monthly_rent": "18500.00",
+                "status": Unit.Status.VACANT,
+                "floor": "",
+                "sq_ft": "1",
+                "base_tax_rate": "0",
+            },
+        )
+
+        self.assertRedirects(response, reverse("portfolio"))
+        unit = Unit.objects.get(property=self.property, unit_number="12B")
+        self.assertEqual(unit.monthly_rent, Decimal("18500.00"))
+        self.assertEqual(unit.status, Unit.Status.VACANT)
+
+    def test_portfolio_property_filter_is_scoped_to_current_user(self):
+        other_user = get_user_model().objects.create_user(username="other-portfolio-user")
+        other_property = Property.objects.create(
+            owner=other_user,
+            name="Other Portfolio",
+            address="99 Other Road",
+        )
+        Unit.objects.create(property=other_property, unit_number="99A", sq_ft=1000)
+
+        response = self.client.get(reverse("portfolio"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "4A")
+        self.assertNotContains(response, "99A")
+
+    def test_notification_center_renders_owned_alerts(self):
+        response = self.client.get(reverse("notification_center"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notifications")
+        self.assertContains(response, "Northstar Studio")
+
     def test_switch_account_logs_out_and_returns_to_login(self):
         response = self.client.post(reverse("logout"))
 
