@@ -28,6 +28,23 @@
     });
   }
 
+  const paymentBackdrop = document.querySelector("[data-payment-backdrop]");
+  const openPayment = document.querySelector("[data-open-payment]");
+  const closePayment = document.querySelector("[data-close-payment]");
+  const setPaymentSheet = (open) => {
+    if (!paymentBackdrop) return;
+    paymentBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openPayment) openPayment.addEventListener("click", () => setPaymentSheet(true));
+  if (closePayment) closePayment.addEventListener("click", () => setPaymentSheet(false));
+  if (paymentBackdrop) paymentBackdrop.addEventListener("click", (event) => {
+    if (event.target === paymentBackdrop) setPaymentSheet(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setPaymentSheet(false);
+  });
+
   const toggle = document.querySelector("[data-menu-toggle]");
   const sidebar = document.getElementById("sidebar");
   if (toggle && sidebar) {
