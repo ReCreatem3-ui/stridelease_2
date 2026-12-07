@@ -28,6 +28,21 @@
     });
   }
 
+  const unitStatusToggle = document.querySelector("[data-unit-status-toggle]");
+  if (unitStatusToggle) {
+    const statusInput = document.getElementById("id_status");
+    const statusButtons = unitStatusToggle.querySelectorAll("[data-unit-status]");
+    const syncUnitStatus = () => statusButtons.forEach((button) => {
+      const selected = statusInput && statusInput.value === button.dataset.unitStatus;
+      button.classList.toggle("selected", Boolean(selected));
+      button.setAttribute("aria-pressed", String(Boolean(selected)));
+    });
+    statusButtons.forEach((button) => button.addEventListener("click", () => {
+      if (statusInput) statusInput.value = button.dataset.unitStatus;
+      syncUnitStatus();
+    }));
+    syncUnitStatus();
+  }
   const unitBackdrop = document.querySelector("[data-unit-backdrop]");
   const openUnit = document.querySelector("[data-open-unit]");
   const closeUnit = document.querySelector("[data-close-unit]");
