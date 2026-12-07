@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="{% static 'core/style.css' %}">
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
 {% if user.is_authenticated %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
