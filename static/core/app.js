@@ -1,4 +1,33 @@
 (() => {
+  let deferredInstallPrompt = null;
+  const installButton = document.querySelector("[data-install-app]");
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installButton) installButton.hidden = false;
+  });
+  if (installButton) {
+    installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installButton.hidden = true;
+    });
+  }
+  window.addEventListener("appinstalled", () => {
+    if (installButton) installButton.hidden = true;
+    deferredInstallPrompt = null;
+  });
+
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch((error) => {
+        console.error("StrideLease offline support could not be registered:", error);
+      });
+    });
+  }
+
   const toggle = document.querySelector("[data-menu-toggle]");
   const sidebar = document.getElementById("sidebar");
   if (toggle && sidebar) {
