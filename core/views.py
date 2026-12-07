@@ -319,6 +319,19 @@ def notifications(request):
             }
         )
 
+    maintenance_items = MaintenanceRequest.objects.filter(
+        unit__property__owner=request.user,
+        status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS],
+    ).select_related("unit__property")
+    for item in maintenance_items[:10]:
+        alerts.append({
+            "type": "maintenance",
+            "title": f"New maintenance request: {item.issue}",
+            "message": f"{item.unit.property.name}, unit {item.unit.unit_number} · {item.get_priority_display()} priority",
+            "url": reverse("maintenance"),
+            "date": item.created_at.date().isoformat(),
+        })
+
     alerts.sort(key=lambda alert: alert["date"])
     return JsonResponse({"notifications": alerts[:20], "alert_count": len(alerts[:20])})
 
