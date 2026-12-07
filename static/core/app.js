@@ -28,6 +28,13 @@
     });
   }
 
+  document.querySelectorAll("[data-pref]").forEach((input) => {
+    const key = "stridelease-pref-" + input.dataset.pref;
+    const saved = localStorage.getItem(key);
+    if (saved !== null) input.checked = saved === "true";
+    input.addEventListener("change", () => localStorage.setItem(key, String(input.checked)));
+  });
+
   const paymentBackdrop = document.querySelector("[data-payment-backdrop]");
   const openPayment = document.querySelector("[data-open-payment]");
   const closePayment = document.querySelector("[data-close-payment]");
