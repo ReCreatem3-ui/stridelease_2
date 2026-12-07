@@ -370,3 +370,18 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .add-unit-panel .button { background: #17223a; }
 }
 @media (display-mode: standalone) { .topbar { -webkit-user-select: none; user-select: none; } }
+
+@media (max-width: 760px) {
+  .login-page { display:flex; align-items:flex-end; min-height:100svh; padding:0; background:#10182d; }
+  .login-card { position:relative; width:100%; max-width:none; margin-top:290px; padding:28px 24px calc(30px + env(safe-area-inset-bottom)); border:0; border-radius:20px 20px 0 0; background:#fff; box-shadow:none; }
+  .login-brand { position:absolute; bottom:calc(100% + 105px); left:50%; transform:translateX(-50%); margin:0; color:#fff; white-space:nowrap; }
+  .login-brand .brand-name { color:#fff; }
+  .login-card .eyebrow { display:none; }
+  .login-card h1 { margin-bottom:5px; font-size:20px; }
+  .login-subtitle { margin-bottom:19px; font-size:10px; }
+  .login-form { gap:13px; }
+  .login-form .field-group label { font-size:10px; }
+  .login-form .form-input { min-height:39px; font-size:12px; }
+  .login-form .button { min-height:39px; }
+  .login-footnote { margin-top:17px; }
+}
