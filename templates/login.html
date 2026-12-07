@@ -2,17 +2,34 @@
 {% block title %}Sign in{% endblock %}
 {% block auth_content %}
 <main class="login-page">
+  <div class="login-brand-lockup" aria-label="StrideLease">
+    <svg class="login-emblem" viewBox="0 0 88 88" role="img" aria-label="StrideLease emblem">
+      <path d="M13 62 31 44l11 10 30-34M57 20h15v15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M28 61c-2-13 5-27 18-35 5-3 11-5 17-5-3 7-8 13-15 17-8 5-15 8-20 23Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M39 51c7-10 13-18 22-25" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    <strong>STRIDELEASE</strong>
+    <small>COMMERCIAL LEASE &amp; CASH FLOW TRACKER</small>
+    <span>Your portfolio, at a glance.</span>
+  </div>
+
   <section class="login-card">
-    <a class="brand login-brand" href="{% url 'login' %}"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22.5 13.2 14l5.2 5.2L27 9.5M18.5 9.5H27V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="brand-name">stride<span>lease</span></span></a>
-    <p class="eyebrow">WELCOME BACK</p><h1>Welcome back</h1><p class="login-subtitle">Sign in to manage your properties and leases.</p>
+    <h1>Welcome back</h1>
+    <p class="login-subtitle">Log in to manage your leases and cash flow</p>
     <form method="post" class="record-form login-form">{% csrf_token %}
       {% if form.errors %}<div class="login-error">Your username or password didn’t match. Please try again.</div>{% endif %}
-      <div class="field-group"><label for="{{ form.username.id_for_label }}">Username</label><input class="form-input" type="text" name="username" id="{{ form.username.id_for_label }}" autocomplete="username" required autofocus></div>
-      <div class="field-group"><label for="{{ form.password.id_for_label }}">Password</label><input class="form-input" type="password" name="password" id="{{ form.password.id_for_label }}" autocomplete="current-password" required></div>
-      <input type="hidden" name="next" value="{{ next }}"><button class="button button-primary full-button" type="submit">Sign in <span>→</span></button>
+      <div class="field-group">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        <input class="form-input" type="text" name="username" id="{{ form.username.id_for_label }}" autocomplete="username" placeholder="Enter your username" required autofocus>
+      </div>
+      <div class="field-group">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        <input class="form-input" type="password" name="password" id="{{ form.password.id_for_label }}" autocomplete="current-password" placeholder="Enter your password" required>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button button-primary full-button" type="submit">Log in</button>
     </form>
-    <p class="signup-prompt">New to Stridelease? <a href="{% url 'signup' %}">Create an account</a></p>
-    <p class="login-footnote">Your properties. Your numbers. One clear view.</p>
+    <p class="signup-prompt">Need access? <a href="{% url 'signup' %}">Create an account</a></p>
   </section>
 </main>
 {% endblock %}
