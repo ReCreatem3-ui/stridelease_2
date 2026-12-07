@@ -360,6 +360,11 @@ def portfolio(request):
         return redirect("portfolio")
 
     all_units = Unit.objects.filter(property__owner=request.user).select_related("property")
+    selected_property_id = request.GET.get("property_id", "")
+    if selected_property_id.isdigit():
+        all_units = all_units.filter(property_id=int(selected_property_id))
+    else:
+        selected_property_id = ""
     status_filter = request.GET.get("status", "all").lower()
     status_map = {
         "active": Unit.Status.OCCUPIED,
@@ -383,6 +388,7 @@ def portfolio(request):
         "counts": counts,
         "status_filter": status_filter,
         "properties_count": Property.objects.filter(owner=request.user).count(),
+        "selected_property_id": selected_property_id,
         "form": form,
     })
 
