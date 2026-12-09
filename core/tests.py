@@ -311,3 +311,46 @@ class SignUpTests(TestCase):
         response = self.client.get(reverse("login"))
 
         self.assertContains(response, reverse("signup"))
+
+
+class LoginFlowTests(TestCase):
+    def test_property_manager_can_log_in_with_email(self):
+        user = get_user_model().objects.create_user(
+            username="manager-email",
+            email="manager@example.com",
+            password="safe-test-password",
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "MANAGER@example.com", "password": "safe-test-password", "role": "manager"},
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_manager_cannot_use_admin_login_selector(self):
+        get_user_model().objects.create_user(
+            username="ordinary-manager",
+            email="ordinary@example.com",
+            password="safe-test-password",
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "ordinary@example.com", "password": "safe-test-password", "role": "admin"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "does not have administrator access")
+
+    def test_staff_account_uses_admin_login_selector(self):
+        admin = get_user_model().objects.create_user(
+            username="site-admin",
+            email="admin@example.com",
+            password="safe-test-password",
+            is_staff=True,
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "admin@example.com", "password": "safe-test-password", "role": "admin"},
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), admin.pk)
