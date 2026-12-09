@@ -1,5 +1,17 @@
 (() => {
   let deferredInstallPrompt = null;
+  const passwordToggle = document.querySelector("[data-password-toggle]");
+  const passwordInput = document.getElementById("id_password");
+  if (passwordToggle && passwordInput) {
+    passwordToggle.addEventListener("click", () => {
+      const showing = passwordInput.type === "password";
+      passwordInput.type = showing ? "text" : "password";
+      passwordToggle.setAttribute("aria-pressed", String(showing));
+      passwordToggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+      passwordToggle.textContent = showing ? "⊘" : "◉";
+    });
+  }
+
   const installButton = document.querySelector("[data-install-app]");
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
