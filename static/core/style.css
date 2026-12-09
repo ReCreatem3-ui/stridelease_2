@@ -1096,3 +1096,184 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 .unit-status-toggle { display:grid; grid-template-columns:1fr 1fr; gap:3px; min-height:38px; padding:3px; border-radius:9px; background:#cbd0d7; }
 .unit-status-toggle button { border:0; border-radius:7px; color:#63748d; background:transparent; font-size:12px; cursor:pointer; }
 .unit-status-toggle button.selected { color:#111827; background:#fff; box-shadow:0 1px 2px #17233a18; }
+
+
+/* Final login alignment: measured from the supplied 402 × 874 exports. */
+.login-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  align-items: flex-end;
+  background: #10182d;
+}
+.login-brand-lockup {
+  top: 17.7%;
+  width: 180px;
+  gap: 0;
+}
+.login-emblem {
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 0 0 -3px;
+}
+.login-brand-lockup strong {
+  display: block;
+  font-size: 15px;
+  line-height: 17px;
+  letter-spacing: -.25px;
+}
+.login-brand-lockup small {
+  display: block;
+  margin-top: 0;
+  font-size: 4.8px;
+  line-height: 6px;
+  letter-spacing: .12px;
+}
+.login-brand-lockup > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 13px;
+}
+.login-card {
+  width: min(100%, 402px);
+  padding: 32px 17px 54px;
+  border-radius: 28px 28px 0 0;
+}
+.login-card h1 {
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: -.35px;
+}
+.login-subtitle {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  font-size: 10px;
+  line-height: 13px;
+}
+.login-form {
+  display: grid;
+  gap: 10px;
+  margin: 0 18px;
+}
+.login-role-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  min-width: 0;
+  min-height: 39px;
+  margin: 0 0 1px;
+  padding: 3px;
+  border: 0;
+  border-radius: 9px;
+  background: #cbd0d7;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+.login-role-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: #52627b;
+  font-size: 12px;
+  cursor: pointer;
+}
+.login-role-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.login-role-option:has(input:checked) {
+  color: #111827;
+  background: #fff;
+  box-shadow: 0 1px 2px #17233a20;
+}
+.login-role-option:has(input:focus-visible) {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+.login-form .field-group { gap: 4px; }
+.login-form .field-group label {
+  padding-left: 1px;
+  color: #657895;
+  font-size: 10px;
+  line-height: 12px;
+}
+.login-form .form-input {
+  min-height: 39px;
+  padding: 0 12px;
+  border: 1.5px solid #c7cfda;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.login-password-wrap { position: relative; }
+.login-password-wrap .form-input { padding-right: 43px; }
+.password-visibility {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  display: grid;
+  width: 36px;
+  height: 39px;
+  place-items: center;
+  border: 0;
+  color: #8b95a5;
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+}
+.login-forgot {
+  justify-self: end;
+  margin-top: -4px;
+  color: #1764ee;
+  font-size: 9px;
+  text-decoration: underline;
+}
+.login-form .login-submit {
+  min-height: 37px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: #202b40;
+  font-size: 12px;
+  cursor: pointer;
+}
+.login-form .login-submit:hover { background: #293750; }
+.login-card .signup-prompt {
+  margin: 56px 0 0;
+  color: #64748b;
+  font-size: 9px;
+  text-align: center;
+}
+.login-card .signup-prompt a {
+  color: #397ded;
+  font-weight: 600;
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .login-page { min-height: 100svh; }
+  .login-brand-lockup { top: 17.7%; }
+  .login-card {
+    width: 100%;
+    max-width: none;
+    padding: 32px 17px calc(54px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+  }
+}
+@media (max-height: 740px) and (max-width: 760px) {
+  .login-brand-lockup { top: 9%; }
+  .login-card { padding-top: 24px; }
+  .login-card .signup-prompt { margin-top: 28px; }
+}
