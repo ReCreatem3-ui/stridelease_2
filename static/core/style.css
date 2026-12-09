@@ -1297,3 +1297,12 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 @media(max-width:420px) {
   .cash-action-row { flex-direction:column; }
 }
+
+
+/* Maintenance request lifecycle controls */
+.maintenance-status-actions { display:flex; justify-content:flex-end; margin-top:12px; }
+.maintenance-status-action {
+  min-height:36px; padding:8px 13px; border:1px solid #d9e4f4; border-radius:9px;
+  background:#f4f8ff; color:#245bb5; font-size:13px; font-weight:650; cursor:pointer;
+}
+.maintenance-status-action:hover { background:#eaf1ff; }
