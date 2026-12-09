@@ -15,8 +15,8 @@ from django.utils import timezone
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .forms import LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Lease, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
+from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
+from .models import ActionLog, Expense, Lease, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -416,32 +416,52 @@ def settings(request):
 @login_required
 def cash_flow(request):
     today = timezone.localdate()
-    payment_form = PaymentForm(
-        request.POST if request.method == "POST" else None,
-        user=request.user,
-    )
-    if request.method == "POST" and payment_form.is_valid():
-        payment = payment_form.save()
-        ActionLog.objects.create(
-            user=request.user,
-            action_type="payment.created",
-            payload_snapshot={"id": payment.pk, "amount": str(payment.amount)},
-        )
-        messages.success(request, "Payment recorded.")
-        return redirect("cash_flow")
+    payment_form = PaymentForm(user=request.user)
+    expense_form = ExpenseForm(user=request.user)
+    if request.method == "POST":
+        entry_type = request.POST.get("entry_type", "payment")
+        if entry_type == "expense":
+            expense_form = ExpenseForm(request.POST, user=request.user)
+            if expense_form.is_valid():
+                expense = expense_form.save()
+                ActionLog.objects.create(
+                    user=request.user,
+                    action_type="expense.created",
+                    payload_snapshot={"id": expense.pk, "amount": str(expense.amount), "category": expense.category},
+                )
+                messages.success(request, "Expense recorded.")
+                return redirect("cash_flow")
+        else:
+            payment_form = PaymentForm(request.POST, user=request.user)
+            if payment_form.is_valid():
+                payment = payment_form.save()
+                ActionLog.objects.create(
+                    user=request.user,
+                    action_type="payment.created",
+                    payload_snapshot={"id": payment.pk, "amount": str(payment.amount)},
+                )
+                messages.success(request, "Payment recorded.")
+                return redirect("cash_flow")
 
     owned_payments = Payment.objects.filter(
         lease__unit__property__owner=request.user,
         lease__tenant__owner=request.user,
     ).select_related("lease__unit__property", "lease__tenant")
+    owned_expenses = Expense.objects.filter(property__owner=request.user).select_related("property", "unit")
     month_payments = owned_payments.filter(
         payment_date__year=today.year,
         payment_date__month=today.month,
+        status=Payment.Status.PAID,
     )
-    income = month_payments.filter(status=Payment.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    month_expenses = owned_expenses.filter(
+        expense_date__year=today.year,
+        expense_date__month=today.month,
+    )
+    income = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    expenses = month_expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     overdue = owned_payments.filter(status=Payment.Status.OVERDUE).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    expenses = Decimal("0.00")  # No expense ledger exists in the current data model.
     recent_payments = owned_payments.order_by("-payment_date", "-created_at")[:8]
+    recent_expenses = owned_expenses.order_by("-expense_date", "-created_at")[:8]
     return render(request, "cash_flow.html", {
         "active_page": "payments",
         "today": today,
@@ -450,7 +470,9 @@ def cash_flow(request):
         "net_cash_flow": income - expenses,
         "overdue": overdue,
         "recent_payments": recent_payments,
+        "recent_expenses": recent_expenses,
         "payment_form": payment_form,
+        "expense_form": expense_form,
     })
 
 
