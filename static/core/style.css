@@ -1283,3 +1283,17 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 
 .password-reset-card { align-self:flex-end; margin-bottom:0; }
 .password-reset-card .login-submit { width:100%; }
+
+
+/* Cash-flow expense ledger actions */
+.cash-action-row { display:flex; gap:10px; margin:18px 0 28px; }
+.cash-action-row > button { flex:1; min-width:0; }
+.cash-add-expense {
+  min-height:44px; padding:10px 14px; border:1px solid #d8e0eb; border-radius:10px;
+  color:#26364f; background:#fff; font-weight:650; cursor:pointer;
+}
+.cash-add-expense:hover { background:#f5f8fc; }
+.cash-list-heading:not(:first-of-type) { margin-top:22px; }
+@media(max-width:420px) {
+  .cash-action-row { flex-direction:column; }
+}
