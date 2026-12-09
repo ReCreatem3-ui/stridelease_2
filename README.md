@@ -145,7 +145,7 @@ StrideLease is a Django application, so the Android APK is a secure Capacitor We
 4. Run the workflow and wait for the Android build job to succeed.
 5. Open the completed run, download the `StrideLease-Android-debug` artifact, extract the ZIP, and install `app-debug.apk` on an Android device.
 
-The workflow currently creates a debug APK for direct testing/sideloading. A Play Store release requires a separately signed release build and protected signing credentials. Do not commit signing keys or passwords.
+The workflow currently creates a debug APK for direct testing/sideloading. The Android package is a remote-web wrapper, so it requires the deployed HTTPS service and an internet connection. A Play Store release requires a separately signed release build and protected signing credentials. Do not commit signing keys or passwords.
 
 ### Validation before real use
 
