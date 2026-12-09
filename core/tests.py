@@ -83,7 +83,7 @@ class DashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Harbor House")
         self.assertContains(response, "Northstar Studio")
-        self.assertContains(response, "$2500")
+        self.assertContains(response, "₱2500")
         self.assertContains(response, "100")
 
     def test_lease_can_be_updated_and_renewal_reminder_queued(self):
