@@ -168,3 +168,36 @@ class MaintenanceRequest(models.Model):
 
     def __str__(self):
         return f"{self.issue} · {self.unit}"
+
+
+class Expense(models.Model):
+    class Category(models.TextChoices):
+        MAINTENANCE = "MAINTENANCE", "Maintenance"
+        UTILITIES = "UTILITIES", "Utilities"
+        TAXES = "TAXES", "Taxes"
+        INSURANCE = "INSURANCE", "Insurance"
+        CLEANING = "CLEANING", "Cleaning"
+        OTHER = "OTHER", "Other"
+
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="expenses")
+    unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True, related_name="expenses")
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER)
+    expense_date = models.DateField()
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-expense_date", "-created_at"]
+
+    def clean(self):
+        super().clean()
+        if self.unit_id and self.property_id and self.unit.property_id != self.property_id:
+            raise ValidationError({"unit": "Select a unit that belongs to this property."})
+
+    def __str__(self):
+        return f"{self.get_category_display()} · {self.property.name}"
