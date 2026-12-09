@@ -406,6 +406,38 @@ def portfolio(request):
 
 
 @login_required
+def update_maintenance_status(request, request_id):
+    if request.method != "POST":
+        return redirect("maintenance")
+    item = get_object_or_404(
+        MaintenanceRequest.objects.filter(unit__property__owner=request.user),
+        pk=request_id,
+    )
+    new_status = request.POST.get("status", "")
+    valid_statuses = {value for value, _label in MaintenanceRequest.Status.choices}
+    if new_status not in valid_statuses:
+        messages.error(request, "Choose a valid maintenance status.")
+        return redirect("maintenance")
+    old_status = item.status
+    if old_status == new_status:
+        return redirect("maintenance")
+    item.status = new_status
+    item.save(update_fields=["status"])
+    ActionLog.objects.create(
+        user=request.user,
+        action_type="maintenance.status_updated",
+        payload_snapshot={
+            "id": item.pk,
+            "issue": item.issue,
+            "from": old_status,
+            "to": new_status,
+        },
+    )
+    messages.success(request, f"Maintenance request marked {item.get_status_display().lower()}.")
+    return redirect("maintenance")
+
+
+@login_required
 def settings(request):
     return render(request, "settings.html", {
         "active_page": "settings",
