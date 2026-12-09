@@ -124,3 +124,29 @@ For current platform details, see Render’s [Django deployment guide](https://r
 For an existing database, run `python manage.py migrate` to add account ownership fields. Older records without an owner stay hidden from regular accounts; assign their property and tenant owners in Django admin if needed.
 
 Run the test suite with `python manage.py test`.
+
+## Mobile Android APK
+
+StrideLease is a Django application, so the Android APK is a secure Capacitor WebView shell that connects to a deployed HTTPS instance. It is not a self-contained offline Django server. The hosted application and PostgreSQL database must be running for login, records, payments, and notifications to work.
+
+### Deploy the Django backend
+
+1. Push the `feat/mobile-pwa` branch to GitHub.
+2. In Render, choose **New → Blueprint**, connect this repository, and select the `feat/mobile-pwa` branch.
+3. Render reads `render.yaml` and provisions the web service and PostgreSQL database. Review the plan and costs before confirming.
+4. Wait for the deployment to finish, then open the Render service URL and create a StrideLease account.
+5. Keep the HTTPS service URL. The Android build workflow needs it.
+
+### Build the APK
+
+1. Open **Actions → Build Android APK** in GitHub.
+2. Choose **Run workflow**.
+3. Enter the public HTTPS Render URL, for example `https://stridelease.onrender.com`.
+4. Run the workflow and wait for the Android build job to succeed.
+5. Open the completed run, download the `StrideLease-Android-debug` artifact, extract the ZIP, and install `app-debug.apk` on an Android device.
+
+The workflow currently creates a debug APK for direct testing/sideloading. A Play Store release requires a separately signed release build and protected signing credentials. Do not commit signing keys or passwords.
+
+### Validation before real use
+
+Run the Django checks workflow and verify registration, login, property/unit creation, leases, payment recording, maintenance requests, and notification behavior against the deployed service. The app needs internet access because its business data is served by Django.
