@@ -337,6 +337,17 @@ def notifications(request):
 
 
 
+
+@login_required
+def notification_center(request):
+    payload = json.loads(notifications(request).content.decode("utf-8"))
+    return render(request, "notification_center.html", {
+        "active_page": "notifications",
+        "alerts": payload["notifications"],
+        "alert_count": payload["alert_count"],
+    })
+
+
 def service_worker(request):
     worker_path = Path(settings.BASE_DIR) / "static" / "pwa" / "service-worker.js"
     response = HttpResponse(worker_path.read_text(encoding="utf-8"), content_type="application/javascript")
