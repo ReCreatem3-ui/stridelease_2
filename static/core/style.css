@@ -1277,3 +1277,20 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .login-card { padding-top: 24px; }
   .login-card .signup-prompt { margin-top: 28px; }
 }
+
+
+/* Portfolio export spacing and filter density. */
+.portfolio-status-filters { flex-wrap:nowrap; gap:5px; overflow-x:auto; padding:2px 1px 8px; scrollbar-width:none; }
+.portfolio-status-filters::-webkit-scrollbar { display:none; }
+.portfolio-status-filters a { flex:0 0 auto; padding:4px 7px; font-size:8px; white-space:nowrap; }
+.portfolio-status-filters a b { margin-left:2px; font-size:8px; font-weight:700; }
+.portfolio-unit-grid { column-gap:clamp(16px,8vw,34px); row-gap:17px; padding-bottom:15px; }
+.portfolio-unit-card { height:58px; border-radius:8px; border-bottom-width:4px; }
+.portfolio-unit-card strong { font-size:13px; }
+.unit-status-pill { min-width:52px; padding:2px 6px; font-size:8px; }
+@media(max-width:760px) {
+  .portfolio-unit-grid { column-gap:clamp(16px,8vw,34px); row-gap:17px; }
+  .portfolio-unit-card { height:58px; }
+}
+.password-reset-card { align-self:flex-end; margin-bottom:0; }
+.password-reset-card .login-submit { width:100%; }
