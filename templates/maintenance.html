@@ -21,6 +21,19 @@
     </div>
     <span class="maintenance-status status-{{ item.status|lower }}">{{ item.get_status_display }}</span>
     {% if item.details %}<p>{{ item.details }}</p>{% endif %}
+    <form method="post" action="{% url 'update_maintenance_status' item.pk %}" class="maintenance-status-actions">
+      {% csrf_token %}
+      {% if item.status == "OPEN" %}
+        <input type="hidden" name="status" value="IN_PROGRESS">
+        <button type="submit" class="maintenance-status-action">Start work</button>
+      {% elif item.status == "IN_PROGRESS" %}
+        <input type="hidden" name="status" value="DONE">
+        <button type="submit" class="maintenance-status-action">Mark done</button>
+      {% else %}
+        <input type="hidden" name="status" value="OPEN">
+        <button type="submit" class="maintenance-status-action">Reopen</button>
+      {% endif %}
+    </form>
   </article>
   {% empty %}
   <p class="maintenance-empty">No maintenance requests in this view.</p>
