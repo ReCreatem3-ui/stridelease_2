@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Lease, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, Payment, Property, Tenant, Unit
 
 
 class DataStructureTests(TestCase):
@@ -354,3 +354,79 @@ class LoginFlowTests(TestCase):
         )
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), admin.pk)
+
+
+class ExpenseLedgerTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="expense-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Cedar Plaza", address="1 Cedar Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="1A", sq_ft=900)
+        self.other_user = get_user_model().objects.create_user(username="other-expense-manager")
+        self.other_property = Property.objects.create(owner=self.other_user, name="Private Property", address="2 Private Road")
+        self.other_unit = Unit.objects.create(property=self.other_property, unit_number="9Z", sq_ft=700)
+
+    def test_user_can_record_expense_and_monthly_cash_flow_uses_it(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.property.pk,
+                "unit": self.unit.pk,
+                "category": Expense.Category.MAINTENANCE,
+                "expense_date": date.today().isoformat(),
+                "amount": "1250.50",
+                "notes": "Replaced hallway light",
+            },
+        )
+        self.assertRedirects(response, reverse("cash_flow"))
+        expense = Expense.objects.get(property=self.property)
+        self.assertEqual(expense.amount, Decimal("1250.50"))
+        page = self.client.get(reverse("cash_flow"))
+        self.assertEqual(page.context["expenses"], Decimal("1250.50"))
+        self.assertEqual(page.context["net_cash_flow"], Decimal("-1250.50"))
+        self.assertContains(page, "Replaced hallway light")
+
+    def test_expense_form_rejects_another_users_property_and_unit(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.other_property.pk,
+                "unit": self.other_unit.pk,
+                "category": Expense.Category.UTILITIES,
+                "expense_date": date.today().isoformat(),
+                "amount": "500.00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Expense.objects.count(), 0)
+        self.assertIn("property", response.context["expense_form"].errors)
+        self.assertIn("unit", response.context["expense_form"].errors)
+
+    def test_expense_unit_must_belong_to_selected_property(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.property.pk,
+                "unit": self.other_unit.pk,
+                "category": Expense.Category.OTHER,
+                "expense_date": date.today().isoformat(),
+                "amount": "99.00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Expense.objects.count(), 0)
+        self.assertIn("unit", response.context["expense_form"].errors)
+
+    def test_expenses_from_other_users_are_not_in_cash_flow(self):
+        Expense.objects.create(
+            property=self.other_property,
+            expense_date=date.today(),
+            amount=Decimal("800.00"),
+            category=Expense.Category.OTHER,
+        )
+        page = self.client.get(reverse("cash_flow"))
+        self.assertEqual(page.context["expenses"], Decimal("0.00"))
+        self.assertNotContains(page, "Private Property")
