@@ -430,3 +430,79 @@ class ExpenseLedgerTests(TestCase):
         page = self.client.get(reverse("cash_flow"))
         self.assertEqual(page.context["expenses"], Decimal("0.00"))
         self.assertNotContains(page, "Private Property")
+
+
+class MaintenanceWorkflowTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="maintenance-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Maintenance Plaza", address="10 Service Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="2A", sq_ft=850)
+        from .models import MaintenanceRequest
+        self.request = MaintenanceRequest.objects.create(
+            unit=self.unit,
+            issue="Leaking kitchen tap",
+            priority=MaintenanceRequest.Priority.NORMAL,
+            details="Please inspect the tap.",
+        )
+        self.other_user = get_user_model().objects.create_user(username="other-maintenance-manager")
+        self.other_property = Property.objects.create(owner=self.other_user, name="Private Building", address="99 Private Road")
+        self.other_unit = Unit.objects.create(property=self.other_property, unit_number="9B", sq_ft=700)
+        self.other_request = MaintenanceRequest.objects.create(
+            unit=self.other_unit,
+            issue="Private maintenance issue",
+        )
+
+    def test_owner_can_progress_request_from_open_to_in_progress_to_done(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "IN_PROGRESS"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "IN_PROGRESS")
+
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "DONE"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "DONE")
+
+    def test_owner_can_reopen_completed_request(self):
+        self.request.status = "DONE"
+        self.request.save(update_fields=["status"])
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "OPEN"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
+
+    def test_user_cannot_update_another_users_maintenance_request(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.other_request.pk]),
+            {"status": "DONE"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.other_request.refresh_from_db()
+        self.assertEqual(self.other_request.status, "OPEN")
+
+    def test_invalid_status_is_rejected(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "CANCELLED"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
+
+    def test_get_request_does_not_change_status(self):
+        response = self.client.get(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
