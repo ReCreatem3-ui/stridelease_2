@@ -7,10 +7,11 @@
   <span class="portfolio-reference-logo">SL</span>
 </div>
 <nav class="portfolio-status-filters" aria-label="Filter units">
-  <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Active</a>
-  <a class="filter-expiring {% if status_filter == 'expiring' %}selected{% endif %}" href="{% url 'portfolio' %}?status=expiring{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Expiring</a>
-  <a class="filter-overdue {% if status_filter == 'overdue' %}selected{% endif %}" href="{% url 'portfolio' %}?status=overdue{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Overdue</a>
-  <a class="filter-vacant {% if status_filter == 'vacant' %}selected{% endif %}" href="{% url 'portfolio' %}?status=vacant{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Vacant</a>
+  <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'portfolio' %}{% if selected_property_id %}?property_id={{ selected_property_id }}{% endif %}">All Units <b>{{ counts.all }}</b></a>
+  <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Active <b>{{ counts.active }}</b></a>
+  <a class="filter-expiring {% if status_filter == 'expiring' %}selected{% endif %}" href="{% url 'portfolio' %}?status=expiring{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Expiring Soon <b>{{ counts.expiring }}</b></a>
+  <a class="filter-overdue {% if status_filter == 'overdue' %}selected{% endif %}" href="{% url 'portfolio' %}?status=overdue{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Overdue <b>{{ counts.overdue }}</b></a>
+  <a class="filter-vacant {% if status_filter == 'vacant' %}selected{% endif %}" href="{% url 'portfolio' %}?status=vacant{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Vacant <b>{{ counts.vacant }}</b></a>
 </nav>
 
 <section class="portfolio-unit-grid" aria-label="Property units">
