@@ -14,7 +14,7 @@ class Migration(migrations.Migration):
             name="monthly_rent",
             field=models.DecimalField(
                 decimal_places=2,
-                default=Decimal("0"),
+                default=0,
                 max_digits=12,
                 validators=[MinValueValidator(Decimal("0"))],
             ),
