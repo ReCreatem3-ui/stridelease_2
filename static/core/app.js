@@ -92,6 +92,21 @@
     input.addEventListener("change", () => localStorage.setItem(key, String(input.checked)));
   });
 
+  const expenseBackdrop = document.querySelector("[data-expense-backdrop]");
+  const openExpense = document.querySelector("[data-open-expense]");
+  const closeExpense = document.querySelector("[data-close-expense]");
+  const setExpenseSheet = (open) => {
+    if (!expenseBackdrop) return;
+    expenseBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openExpense) openExpense.addEventListener("click", () => setExpenseSheet(true));
+  if (closeExpense) closeExpense.addEventListener("click", () => setExpenseSheet(false));
+  if (expenseBackdrop) expenseBackdrop.addEventListener("click", (event) => {
+    if (event.target === expenseBackdrop) setExpenseSheet(false);
+  });
+  if (expenseBackdrop && expenseBackdrop.querySelector(".field-error")) setExpenseSheet(true);
+
   const paymentBackdrop = document.querySelector("[data-payment-backdrop]");
   const openPayment = document.querySelector("[data-open-payment]");
   const closePayment = document.querySelector("[data-close-payment]");
