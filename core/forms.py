@@ -73,6 +73,14 @@ class PaymentForm(StyledModelForm):
 
 
 class MaintenanceRequestForm(StyledModelForm):
+    photo = forms.ImageField(required=False, help_text="Optional. JPG or PNG, up to 5 MB.")
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if photo and photo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("The photo must be 5 MB or smaller.")
+        return photo
+
     class Meta:
         model = MaintenanceRequest
         fields = ["issue", "unit", "priority", "details"]
