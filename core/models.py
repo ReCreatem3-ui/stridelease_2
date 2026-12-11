@@ -170,6 +170,36 @@ class MaintenanceRequest(models.Model):
         return f"{self.issue} · {self.unit}"
 
 
+
+class MaintenanceHistory(models.Model):
+    request = models.ForeignKey(MaintenanceRequest, on_delete=models.CASCADE, related_name="history")
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    from_status = models.CharField(max_length=12, choices=MaintenanceRequest.Status.choices, blank=True)
+    to_status = models.CharField(max_length=12, choices=MaintenanceRequest.Status.choices)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.request.issue}: {self.from_status} → {self.to_status}"
+
+
+class MaintenanceAttachment(models.Model):
+    request = models.ForeignKey(MaintenanceRequest, on_delete=models.CASCADE, related_name="attachments")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    image = models.ImageField(upload_to="maintenance/%Y/%m/")
+    caption = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Photo for {self.request.issue}"
+
+
 class Expense(models.Model):
     class Category(models.TextChoices):
         MAINTENANCE = "MAINTENANCE", "Maintenance"
