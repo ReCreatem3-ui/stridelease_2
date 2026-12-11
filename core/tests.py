@@ -1,13 +1,16 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Expense, Lease, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, Payment, Property, Tenant, Unit
 
 
 class DataStructureTests(TestCase):
@@ -506,3 +509,71 @@ class MaintenanceWorkflowTests(TestCase):
         self.assertRedirects(response, reverse("maintenance"))
         self.request.refresh_from_db()
         self.assertEqual(self.request.status, "OPEN")
+
+
+class MaintenanceEvidenceTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="evidence-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Evidence Plaza", address="1 Photo Lane")
+        self.unit = Unit.objects.create(property=self.property, unit_number="3C", sq_ft=800)
+
+    def make_test_image(self):
+        buffer = BytesIO()
+        Image.new("RGB", (8, 8), "blue").save(buffer, format="PNG")
+        return SimpleUploadedFile("tap.png", buffer.getvalue(), content_type="image/png")
+
+    def test_request_can_store_photo_and_initial_history(self):
+        response = self.client.post(
+            reverse("maintenance"),
+            {
+                "issue": "Damaged sink",
+                "unit": self.unit.pk,
+                "priority": "NORMAL",
+                "details": "Photo attached.",
+                "photo": self.make_test_image(),
+            },
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        item = MaintenanceRequest.objects.get(issue="Damaged sink")
+        self.assertEqual(item.attachments.count(), 1)
+        self.assertTrue(item.attachments.first().image.name.endswith(".png"))
+        self.assertEqual(item.history.count(), 1)
+        self.assertEqual(item.history.first().to_status, MaintenanceRequest.Status.OPEN)
+
+    def test_oversized_photo_is_rejected(self):
+        upload = SimpleUploadedFile("large.png", b"x" * (5 * 1024 * 1024 + 1), content_type="image/png")
+        response = self.client.post(
+            reverse("maintenance"),
+            {
+                "issue": "Broken window",
+                "unit": self.unit.pk,
+                "priority": "NORMAL",
+                "photo": upload,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(MaintenanceRequest.objects.filter(issue="Broken window").exists())
+
+    def test_status_change_records_history_note(self):
+        item = MaintenanceRequest.objects.create(unit=self.unit, issue="Loose door handle")
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[item.pk]),
+            {"status": "IN_PROGRESS", "history_note": "Ordered replacement parts."},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        event = MaintenanceHistory.objects.get(request=item)
+        self.assertEqual(event.from_status, MaintenanceRequest.Status.OPEN)
+        self.assertEqual(event.to_status, MaintenanceRequest.Status.IN_PROGRESS)
+        self.assertEqual(event.note, "Ordered replacement parts.")
+
+    def test_history_and_attachments_are_scoped_to_owned_requests(self):
+        other = get_user_model().objects.create_user(username="evidence-other")
+        other_property = Property.objects.create(owner=other, name="Other Plaza", address="2 Photo Lane")
+        other_unit = Unit.objects.create(property=other_property, unit_number="9A", sq_ft=600)
+        item = MaintenanceRequest.objects.create(unit=other_unit, issue="Private issue")
+        MaintenanceHistory.objects.create(
+            request=item, changed_by=other, from_status="", to_status=MaintenanceRequest.Status.OPEN
+        )
+        page = self.client.get(reverse("maintenance"))
+        self.assertNotContains(page, "Private issue")
