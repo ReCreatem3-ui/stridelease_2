@@ -16,7 +16,7 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Expense, Lease, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -423,6 +423,13 @@ def update_maintenance_status(request, request_id):
         return redirect("maintenance")
     item.status = new_status
     item.save(update_fields=["status"])
+    MaintenanceHistory.objects.create(
+        request=item,
+        changed_by=request.user,
+        from_status=old_status,
+        to_status=new_status,
+        note=request.POST.get("history_note", "").strip()[:2000],
+    )
     ActionLog.objects.create(
         user=request.user,
         action_type="maintenance.status_updated",
@@ -513,10 +520,23 @@ def cash_flow(request):
 def maintenance(request):
     form = MaintenanceRequestForm(
         request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
         item = form.save()
+        photo = form.cleaned_data.get("photo")
+        if photo:
+            MaintenanceAttachment.objects.create(
+                request=item, uploaded_by=request.user, image=photo
+            )
+        MaintenanceHistory.objects.create(
+            request=item,
+            changed_by=request.user,
+            from_status="",
+            to_status=MaintenanceRequest.Status.OPEN,
+            note="Request created",
+        )
         ActionLog.objects.create(
             user=request.user,
             action_type="maintenance.created",
@@ -543,7 +563,7 @@ def maintenance(request):
     }
     return render(request, "maintenance.html", {
         "active_page": "maintenance",
-        "items": items[:50],
+        "items": items.prefetch_related("attachments", "history__changed_by")[:50],
         "counts": counts,
         "status_filter": status_filter.lower(),
         "form": form,
