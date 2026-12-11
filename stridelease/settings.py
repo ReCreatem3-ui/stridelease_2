@@ -137,3 +137,7 @@ EMAIL_BACKEND = (
     if EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
     else "django.core.mail.backends.console.EmailBackend"
 )
+
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
