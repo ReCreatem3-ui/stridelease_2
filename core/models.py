@@ -38,6 +38,7 @@ class Unit(models.Model):
     floor = models.CharField(max_length=32, blank=True)
     sq_ft = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     base_tax_rate = models.DecimalField(max_digits=7, decimal_places=4, default=0)
+    monthly_rent = models.DecimalField(max_digits=12, decimal_places=2, default=0, validators=[MinValueValidator(Decimal("0"))])
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.VACANT)
 
     class Meta:
@@ -142,3 +143,91 @@ class ActionLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class MaintenanceRequest(models.Model):
+    class Priority(models.TextChoices):
+        URGENT = "URGENT", "Urgent"
+        NORMAL = "NORMAL", "Normal"
+        LOW = "LOW", "Low"
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "Open"
+        IN_PROGRESS = "IN_PROGRESS", "In Progress"
+        DONE = "DONE", "Done"
+
+    unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name="maintenance_requests")
+    issue = models.CharField(max_length=160)
+    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
+    details = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.issue} · {self.unit}"
+
+
+
+class MaintenanceHistory(models.Model):
+    request = models.ForeignKey(MaintenanceRequest, on_delete=models.CASCADE, related_name="history")
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    from_status = models.CharField(max_length=12, choices=MaintenanceRequest.Status.choices, blank=True)
+    to_status = models.CharField(max_length=12, choices=MaintenanceRequest.Status.choices)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.request.issue}: {self.from_status} → {self.to_status}"
+
+
+class MaintenanceAttachment(models.Model):
+    request = models.ForeignKey(MaintenanceRequest, on_delete=models.CASCADE, related_name="attachments")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    image = models.ImageField(upload_to="maintenance/%Y/%m/")
+    caption = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Photo for {self.request.issue}"
+
+
+class Expense(models.Model):
+    class Category(models.TextChoices):
+        MAINTENANCE = "MAINTENANCE", "Maintenance"
+        UTILITIES = "UTILITIES", "Utilities"
+        TAXES = "TAXES", "Taxes"
+        INSURANCE = "INSURANCE", "Insurance"
+        CLEANING = "CLEANING", "Cleaning"
+        OTHER = "OTHER", "Other"
+
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="expenses")
+    unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True, related_name="expenses")
+    category = models.CharField(max_length=16, choices=Category.choices, default=Category.OTHER)
+    expense_date = models.DateField()
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.01"))],
+    )
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-expense_date", "-created_at"]
+
+    def clean(self):
+        super().clean()
+        if self.unit_id and self.property_id and self.unit.property_id != self.property_id:
+            raise ValidationError({"unit": "Select a unit that belongs to this property."})
+
+    def __str__(self):
+        return f"{self.get_category_display()} · {self.property.name}"

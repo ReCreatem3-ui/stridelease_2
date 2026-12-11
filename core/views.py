@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+import json
 from decimal import Decimal
 
 from django.contrib import messages
@@ -14,8 +15,8 @@ from django.utils import timezone
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .forms import LeaseForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Lease, Payment, Property, RenewalNotice, Tenant, Unit
+from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -296,7 +297,7 @@ def notifications(request):
             {
                 "type": "payment",
                 "title": f"Overdue payment: {payment.lease.tenant.company_name}",
-                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ${payment.amount:.2f}",
+                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
                 "url": reverse("records", kwargs={"kind": "payments"}),
                 "date": payment.payment_date.isoformat(),
             }
@@ -318,9 +319,33 @@ def notifications(request):
             }
         )
 
+    maintenance_items = MaintenanceRequest.objects.filter(
+        unit__property__owner=request.user,
+        status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS],
+    ).select_related("unit__property")
+    for item in maintenance_items[:10]:
+        alerts.append({
+            "type": "maintenance",
+            "title": f"New maintenance request: {item.issue}",
+            "message": f"{item.unit.property.name}, unit {item.unit.unit_number} · {item.get_priority_display()} priority",
+            "url": reverse("maintenance"),
+            "date": item.created_at.date().isoformat(),
+        })
+
     alerts.sort(key=lambda alert: alert["date"])
     return JsonResponse({"notifications": alerts[:20], "alert_count": len(alerts[:20])})
 
+
+
+
+@login_required
+def notification_center(request):
+    payload = json.loads(notifications(request).content.decode("utf-8"))
+    return render(request, "notification_center.html", {
+        "active_page": "notifications",
+        "alerts": payload["notifications"],
+        "alert_count": payload["alert_count"],
+    })
 
 
 def service_worker(request):
@@ -346,6 +371,11 @@ def portfolio(request):
         return redirect("portfolio")
 
     all_units = Unit.objects.filter(property__owner=request.user).select_related("property")
+    selected_property_id = request.GET.get("property_id", "")
+    if selected_property_id.isdigit():
+        all_units = all_units.filter(property_id=int(selected_property_id))
+    else:
+        selected_property_id = ""
     status_filter = request.GET.get("status", "all").lower()
     status_map = {
         "active": Unit.Status.OCCUPIED,
@@ -368,13 +398,173 @@ def portfolio(request):
         "units": units,
         "counts": counts,
         "status_filter": status_filter,
+        "properties_count": Property.objects.filter(owner=request.user).count(),
+        "selected_property_id": selected_property_id,
         "form": form,
     })
 
 
 
 @login_required
+def update_maintenance_status(request, request_id):
+    if request.method != "POST":
+        return redirect("maintenance")
+    item = get_object_or_404(
+        MaintenanceRequest.objects.filter(unit__property__owner=request.user),
+        pk=request_id,
+    )
+    new_status = request.POST.get("status", "")
+    valid_statuses = {value for value, _label in MaintenanceRequest.Status.choices}
+    if new_status not in valid_statuses:
+        messages.error(request, "Choose a valid maintenance status.")
+        return redirect("maintenance")
+    old_status = item.status
+    if old_status == new_status:
+        return redirect("maintenance")
+    item.status = new_status
+    item.save(update_fields=["status"])
+    MaintenanceHistory.objects.create(
+        request=item,
+        changed_by=request.user,
+        from_status=old_status,
+        to_status=new_status,
+        note=request.POST.get("history_note", "").strip()[:2000],
+    )
+    ActionLog.objects.create(
+        user=request.user,
+        action_type="maintenance.status_updated",
+        payload_snapshot={
+            "id": item.pk,
+            "issue": item.issue,
+            "from": old_status,
+            "to": new_status,
+        },
+    )
+    messages.success(request, f"Maintenance request marked {item.get_status_display().lower()}.")
+    return redirect("maintenance")
+
+
+@login_required
 def settings(request):
     return render(request, "settings.html", {
         "active_page": "settings",
+    })
+
+
+
+@login_required
+def cash_flow(request):
+    today = timezone.localdate()
+    payment_form = PaymentForm(user=request.user)
+    expense_form = ExpenseForm(user=request.user)
+    if request.method == "POST":
+        entry_type = request.POST.get("entry_type", "payment")
+        if entry_type == "expense":
+            expense_form = ExpenseForm(request.POST, user=request.user)
+            if expense_form.is_valid():
+                expense = expense_form.save()
+                ActionLog.objects.create(
+                    user=request.user,
+                    action_type="expense.created",
+                    payload_snapshot={"id": expense.pk, "amount": str(expense.amount), "category": expense.category},
+                )
+                messages.success(request, "Expense recorded.")
+                return redirect("cash_flow")
+        else:
+            payment_form = PaymentForm(request.POST, user=request.user)
+            if payment_form.is_valid():
+                payment = payment_form.save()
+                ActionLog.objects.create(
+                    user=request.user,
+                    action_type="payment.created",
+                    payload_snapshot={"id": payment.pk, "amount": str(payment.amount)},
+                )
+                messages.success(request, "Payment recorded.")
+                return redirect("cash_flow")
+
+    owned_payments = Payment.objects.filter(
+        lease__unit__property__owner=request.user,
+        lease__tenant__owner=request.user,
+    ).select_related("lease__unit__property", "lease__tenant")
+    owned_expenses = Expense.objects.filter(property__owner=request.user).select_related("property", "unit")
+    month_payments = owned_payments.filter(
+        payment_date__year=today.year,
+        payment_date__month=today.month,
+        status=Payment.Status.PAID,
+    )
+    month_expenses = owned_expenses.filter(
+        expense_date__year=today.year,
+        expense_date__month=today.month,
+    )
+    income = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    expenses = month_expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    overdue = owned_payments.filter(status=Payment.Status.OVERDUE).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    recent_payments = owned_payments.order_by("-payment_date", "-created_at")[:8]
+    recent_expenses = owned_expenses.order_by("-expense_date", "-created_at")[:8]
+    return render(request, "cash_flow.html", {
+        "active_page": "payments",
+        "today": today,
+        "income": income,
+        "expenses": expenses,
+        "net_cash_flow": income - expenses,
+        "overdue": overdue,
+        "recent_payments": recent_payments,
+        "recent_expenses": recent_expenses,
+        "payment_form": payment_form,
+        "expense_form": expense_form,
+    })
+
+
+
+@login_required
+def maintenance(request):
+    form = MaintenanceRequestForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        user=request.user,
+    )
+    if request.method == "POST" and form.is_valid():
+        item = form.save()
+        photo = form.cleaned_data.get("photo")
+        if photo:
+            MaintenanceAttachment.objects.create(
+                request=item, uploaded_by=request.user, image=photo
+            )
+        MaintenanceHistory.objects.create(
+            request=item,
+            changed_by=request.user,
+            from_status="",
+            to_status=MaintenanceRequest.Status.OPEN,
+            note="Request created",
+        )
+        ActionLog.objects.create(
+            user=request.user,
+            action_type="maintenance.created",
+            payload_snapshot={"id": item.pk, "issue": item.issue},
+        )
+        messages.success(request, "Maintenance request submitted.")
+        return redirect("maintenance")
+
+    owned = MaintenanceRequest.objects.filter(
+        unit__property__owner=request.user
+    ).select_related("unit__property")
+    status_filter = request.GET.get("status", "all").upper()
+    status_values = {
+        "OPEN": MaintenanceRequest.Status.OPEN,
+        "IN_PROGRESS": MaintenanceRequest.Status.IN_PROGRESS,
+        "DONE": MaintenanceRequest.Status.DONE,
+    }
+    items = owned.filter(status=status_values[status_filter]) if status_filter in status_values else owned
+    counts = {
+        "all": owned.count(),
+        "open": owned.filter(status=MaintenanceRequest.Status.OPEN).count(),
+        "in_progress": owned.filter(status=MaintenanceRequest.Status.IN_PROGRESS).count(),
+        "done": owned.filter(status=MaintenanceRequest.Status.DONE).count(),
+    }
+    return render(request, "maintenance.html", {
+        "active_page": "maintenance",
+        "items": items.prefetch_related("attachments", "history__changed_by")[:50],
+        "counts": counts,
+        "status_filter": status_filter.lower(),
+        "form": form,
     })

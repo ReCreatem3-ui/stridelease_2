@@ -2,14 +2,14 @@
 {% block title %}Overview{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">{% now "l, F j, Y" %}</p><h1>Good to see you, {{ user.first_name|default:user.username }} <span class="wave">✦</span></h1><p class="heading-subtitle">Here’s what’s happening across your portfolio.</p></div>
+  <div><p class="eyebrow">PORTFOLIO SUMMARY</p><h1>Good to see you, {{ user.first_name|default:user.username }} <span class="wave">✦</span></h1><p class="heading-subtitle">{% now "F Y" %} · Here’s what’s happening across your portfolio.</p></div>
   <a class="button button-primary" href="{% url 'records' 'payments' %}"><span class="button-plus">＋</span> Log a payment</a>
 </div>
 
 <div class="metric-grid">
   <article class="metric-card">
     <div class="metric-top"><span class="metric-label">Collected this month</span><span class="metric-icon blue-icon"><svg viewBox="0 0 24 24"><path d="M12 2v20M17 6.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2 2.7 5 3.5 5 1.8 5 3.5-2.2 3-5 3-5-1.3-5-3"/></svg></span></div>
-    <div class="metric-value">${{ monthly_collected|floatformat:0 }}</div><div class="metric-foot"><span class="trend neutral">●</span><span>of ${{ monthly_expected|floatformat:0 }} expected rent</span></div>
+    <div class="metric-value">₱{{ monthly_collected|floatformat:0 }}</div><div class="metric-foot"><span class="trend neutral">●</span><span>of ₱{{ monthly_expected|floatformat:0 }} expected rent</span></div>
   </article>
   <article class="metric-card">
     <div class="metric-top"><span class="metric-label">Portfolio occupancy</span><span class="metric-icon green-icon"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4"/></svg></span></div>
@@ -28,7 +28,7 @@
 <div class="dashboard-grid">
   <section class="panel cash-panel">
     <div class="panel-heading"><div><h2>Cash flow</h2><p>Rent collected over the last 6 months</p></div><a class="text-link" href="{% url 'records' 'payments' %}">View ledger <span>→</span></a></div>
-    <div class="chart-summary"><strong>${{ monthly_collected|floatformat:0 }}</strong><span>Collected this month</span></div>
+    <div class="chart-summary"><strong>₱{{ monthly_collected|floatformat:0 }}</strong><span>Collected this month</span></div>
     <div class="chart-wrap"><svg id="cash-chart" viewBox="0 0 700 190" preserveAspectRatio="none" role="img" aria-label="Six month rent collection trend"></svg></div>
     <div class="chart-labels" id="chart-labels"></div>
     {{ chart_labels|json_script:"chart-label-data" }}
@@ -53,7 +53,7 @@
 <section class="panel activity-panel">
   <div class="panel-heading"><div><h2>Recent payments</h2><p>Your latest rent activity across all properties</p></div><a class="text-link" href="{% url 'records' 'payments' %}">View all activity <span>→</span></a></div>
   <div class="table-scroll"><table class="data-table"><thead><tr><th>TENANT</th><th>PROPERTY / UNIT</th><th>PAYMENT DATE</th><th>STATUS</th><th class="align-right">AMOUNT</th></tr></thead><tbody>
-    {% for payment in recent_payments %}<tr><td><div class="table-tenant"><span class="mini-avatar">{{ payment.lease.tenant.company_name|slice:":1"|upper }}</span><strong>{{ payment.lease.tenant.company_name }}</strong></div></td><td>{{ payment.lease.unit.property.name }} <span class="muted">· {{ payment.lease.unit.unit_number }}</span></td><td>{{ payment.payment_date|date:"M j, Y" }}</td><td><span class="status-pill status-{{ payment.status|lower }}">{{ payment.get_status_display }}</span></td><td class="align-right amount-cell">${{ payment.amount|floatformat:2 }}</td></tr>
+    {% for payment in recent_payments %}<tr><td><div class="table-tenant"><span class="mini-avatar">{{ payment.lease.tenant.company_name|slice:":1"|upper }}</span><strong>{{ payment.lease.tenant.company_name }}</strong></div></td><td>{{ payment.lease.unit.property.name }} <span class="muted">· {{ payment.lease.unit.unit_number }}</span></td><td>{{ payment.payment_date|date:"M j, Y" }}</td><td><span class="status-pill status-{{ payment.status|lower }}">{{ payment.get_status_display }}</span></td><td class="align-right amount-cell">₱{{ payment.amount|floatformat:2 }}</td></tr>
     {% empty %}<tr><td colspan="5"><div class="empty-state table-empty"><span class="empty-icon">$</span><strong>No payments recorded yet</strong><p>Log your first payment to start tracking cash flow.</p><a class="text-link" href="{% url 'records' 'payments' %}">Add a payment →</a></div></td></tr>{% endfor %}
   </tbody></table></div>
 </section>

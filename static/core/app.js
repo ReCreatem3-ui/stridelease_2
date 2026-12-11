@@ -1,5 +1,17 @@
 (() => {
   let deferredInstallPrompt = null;
+  const passwordToggle = document.querySelector("[data-password-toggle]");
+  const passwordInput = document.getElementById("id_password");
+  if (passwordToggle && passwordInput) {
+    passwordToggle.addEventListener("click", () => {
+      const showing = passwordInput.type === "password";
+      passwordInput.type = showing ? "text" : "password";
+      passwordToggle.setAttribute("aria-pressed", String(showing));
+      passwordToggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+      passwordToggle.textContent = showing ? "⊘" : "◉";
+    });
+  }
+
   const installButton = document.querySelector("[data-install-app]");
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
@@ -28,11 +40,101 @@
     });
   }
 
+  const unitStatusToggle = document.querySelector("[data-unit-status-toggle]");
+  if (unitStatusToggle) {
+    const statusInput = document.getElementById("id_status");
+    const statusButtons = unitStatusToggle.querySelectorAll("[data-unit-status]");
+    const syncUnitStatus = () => statusButtons.forEach((button) => {
+      const selected = statusInput && statusInput.value === button.dataset.unitStatus;
+      button.classList.toggle("selected", Boolean(selected));
+      button.setAttribute("aria-pressed", String(Boolean(selected)));
+    });
+    statusButtons.forEach((button) => button.addEventListener("click", () => {
+      if (statusInput) statusInput.value = button.dataset.unitStatus;
+      syncUnitStatus();
+    }));
+    syncUnitStatus();
+  }
+  const unitBackdrop = document.querySelector("[data-unit-backdrop]");
+  const openUnit = document.querySelector("[data-open-unit]");
+  const closeUnit = document.querySelector("[data-close-unit]");
+  const setUnitSheet = (open) => {
+    if (!unitBackdrop) return;
+    unitBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openUnit) openUnit.addEventListener("click", () => setUnitSheet(true));
+  if (closeUnit) closeUnit.addEventListener("click", () => setUnitSheet(false));
+  if (unitBackdrop) unitBackdrop.addEventListener("click", (event) => {
+    if (event.target === unitBackdrop) setUnitSheet(false);
+  });
+  if (unitBackdrop && unitBackdrop.querySelector(".field-error")) setUnitSheet(true);
+
+  const maintenanceBackdrop = document.querySelector("[data-maintenance-backdrop]");
+  const openMaintenance = document.querySelector("[data-open-maintenance]");
+  const closeMaintenance = document.querySelector("[data-close-maintenance]");
+  const setMaintenanceSheet = (open) => {
+    if (!maintenanceBackdrop) return;
+    maintenanceBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openMaintenance) openMaintenance.addEventListener("click", () => setMaintenanceSheet(true));
+  if (closeMaintenance) closeMaintenance.addEventListener("click", () => setMaintenanceSheet(false));
+  if (maintenanceBackdrop) maintenanceBackdrop.addEventListener("click", (event) => {
+    if (event.target === maintenanceBackdrop) setMaintenanceSheet(false);
+  });
+  if (maintenanceBackdrop && maintenanceBackdrop.querySelector(".field-error")) setMaintenanceSheet(true);
+
+  document.querySelectorAll("[data-pref]").forEach((input) => {
+    const key = "stridelease-pref-" + input.dataset.pref;
+    const saved = localStorage.getItem(key);
+    if (saved !== null) input.checked = saved === "true";
+    input.addEventListener("change", () => localStorage.setItem(key, String(input.checked)));
+  });
+
+  const expenseBackdrop = document.querySelector("[data-expense-backdrop]");
+  const openExpense = document.querySelector("[data-open-expense]");
+  const closeExpense = document.querySelector("[data-close-expense]");
+  const setExpenseSheet = (open) => {
+    if (!expenseBackdrop) return;
+    expenseBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openExpense) openExpense.addEventListener("click", () => setExpenseSheet(true));
+  if (closeExpense) closeExpense.addEventListener("click", () => setExpenseSheet(false));
+  if (expenseBackdrop) expenseBackdrop.addEventListener("click", (event) => {
+    if (event.target === expenseBackdrop) setExpenseSheet(false);
+  });
+  if (expenseBackdrop && expenseBackdrop.querySelector(".field-error")) setExpenseSheet(true);
+
+  const paymentBackdrop = document.querySelector("[data-payment-backdrop]");
+  const openPayment = document.querySelector("[data-open-payment]");
+  const closePayment = document.querySelector("[data-close-payment]");
+  const setPaymentSheet = (open) => {
+    if (!paymentBackdrop) return;
+    paymentBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openPayment) openPayment.addEventListener("click", () => setPaymentSheet(true));
+  if (closePayment) closePayment.addEventListener("click", () => setPaymentSheet(false));
+  if (paymentBackdrop) paymentBackdrop.addEventListener("click", (event) => {
+    if (event.target === paymentBackdrop) setPaymentSheet(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setPaymentSheet(false);
+  });
+
   const toggle = document.querySelector("[data-menu-toggle]");
   const sidebar = document.getElementById("sidebar");
   if (toggle && sidebar) {
     toggle.addEventListener("click", () => sidebar.classList.toggle("sidebar-open"));
   }
+  document.querySelectorAll("[data-menu-close]").forEach((button) => {
+    button.addEventListener("click", () => sidebar && sidebar.classList.remove("sidebar-open"));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar) sidebar.classList.remove("sidebar-open");
+  });
 
   const notificationButton = document.querySelector(".notification-button");
   const notificationPanel = document.getElementById("notification-panel");
@@ -103,6 +205,26 @@
     });
   }
 
+  const notificationCards = document.querySelectorAll("[data-alert-id]");
+  const unreadCount = document.querySelector("[data-unread-count]");
+  const markAllRead = document.querySelector("[data-mark-all-read]");
+  const refreshUnreadCount = () => {
+    const count = document.querySelectorAll("[data-alert-id]:not(.is-read)").length;
+    if (unreadCount) unreadCount.textContent = String(count);
+  };
+  notificationCards.forEach((card) => {
+    const key = "stridelease-read-" + card.dataset.alertId;
+    if (localStorage.getItem(key) === "true") card.classList.add("is-read");
+    card.addEventListener("click", () => localStorage.setItem(key, "true"));
+  });
+  if (markAllRead) markAllRead.addEventListener("click", () => {
+    notificationCards.forEach((card) => {
+      card.classList.add("is-read");
+      localStorage.setItem("stridelease-read-" + card.dataset.alertId, "true");
+    });
+    refreshUnreadCount();
+  });
+  refreshUnreadCount();
   const chart = document.getElementById("cash-chart");
   const labelsTarget = document.getElementById("chart-labels");
   const labelsNode = document.getElementById("chart-label-data");

@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Lease, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
 
 
 class StyledModelForm(forms.ModelForm):
@@ -31,7 +31,21 @@ class PropertyForm(StyledModelForm):
 class UnitForm(StyledModelForm):
     class Meta:
         model = Unit
-        fields = ["property", "unit_number", "floor", "sq_ft", "base_tax_rate", "status"]
+        fields = ["property", "unit_number", "monthly_rent", "status", "floor", "sq_ft", "base_tax_rate"]
+        widgets = {
+            "floor": forms.HiddenInput(),
+            "sq_ft": forms.HiddenInput(),
+            "base_tax_rate": forms.HiddenInput(),
+            "status": forms.HiddenInput(),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        self.fields["floor"].required = False
+        self.fields["sq_ft"].initial = 1
+        self.fields["sq_ft"].required = False
+        self.fields["base_tax_rate"].initial = 0
+        self.fields["base_tax_rate"].required = False
 
 
 class TenantForm(StyledModelForm):
@@ -55,3 +69,38 @@ class PaymentForm(StyledModelForm):
         model = Payment
         fields = ["lease", "payment_date", "amount", "status", "notes"]
         widgets = {"payment_date": forms.DateInput(attrs={"type": "date"})}
+
+
+
+class MaintenanceRequestForm(StyledModelForm):
+    photo = forms.ImageField(required=False, help_text="Optional. JPG or PNG, up to 5 MB.")
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        if photo and photo.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("The photo must be 5 MB or smaller.")
+        return photo
+
+    class Meta:
+        model = MaintenanceRequest
+        fields = ["issue", "unit", "priority", "details"]
+        widgets = {"details": forms.Textarea(attrs={"rows": 3})}
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        if user is not None:
+            self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+
+
+class ExpenseForm(StyledModelForm):
+    class Meta:
+        model = Expense
+        fields = ["property", "unit", "category", "expense_date", "amount", "notes"]
+        widgets = {"expense_date": forms.DateInput(attrs={"type": "date"})}
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        if user is not None:
+            self.fields["property"].queryset = Property.objects.filter(owner=user)
+            self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+        self.fields["unit"].required = False

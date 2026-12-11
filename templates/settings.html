@@ -2,22 +2,28 @@
 {% block title %}Settings{% endblock %}
 {% block breadcrumb %}Settings{% endblock %}
 {% block content %}
-<div class="mobile-page-heading"><div><p class="eyebrow">ACCOUNT PREFERENCES</p><h1>Settings</h1></div></div>
-<section class="settings-profile panel">
-  <div class="settings-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
-  <div><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.email|default:"No email address added" }}</span></div>
+<section class="settings-reference-profile">
+  <div class="settings-reference-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+  <div><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email|default:"Email not provided" }} · Property Manager</small></div>
 </section>
-<section class="settings-section panel">
+
+<section class="settings-reference-group">
+  <h2>Notification</h2>
+  <div class="settings-reference-row"><strong>Lease expiry alerts</strong><label class="switch"><input type="checkbox" data-pref="lease-expiry" checked><span></span></label></div>
+  <div class="settings-reference-row"><strong>Overdue rent alerts</strong><label class="switch"><input type="checkbox" data-pref="overdue-rent" checked><span></span></label></div>
+  <div class="settings-reference-row"><strong>Payment Received</strong><label class="switch"><input type="checkbox" data-pref="payment-received"><span></span></label></div>
+</section>
+
+<section class="settings-reference-group">
   <h2>Account</h2>
-  <a class="settings-row" href="{% url 'password_change' %}"><span><strong>Change password</strong><small>Update your account password</small></span><b>›</b></a>
-  <div class="settings-row"><span><strong>Username</strong><small>{{ user.username }}</small></span></div>
-  <div class="settings-row"><span><strong>Account type</strong><small>Property Manager</small></span></div>
+  <a class="settings-reference-row" href="{% url 'password_change' %}"><strong>Change password</strong><b>›</b></a>
+  <div class="settings-reference-row"><strong>Currency</strong><span class="settings-currency">PHP (₱)　›</span></div>
 </section>
-<section class="settings-section panel">
-  <h2>Workspace</h2>
-  <a class="settings-row" href="{% url 'records' 'properties' %}"><span><strong>Properties</strong><small>Manage your property records</small></span><b>›</b></a>
-  <a class="settings-row" href="{% url 'records' 'tenants' %}"><span><strong>Tenants</strong><small>Manage tenant records</small></span><b>›</b></a>
-  <a class="settings-row" href="{% url 'records' 'leases' %}"><span><strong>Leases</strong><small>Review lease agreements</small></span><b>›</b></a>
+
+<section class="settings-reference-group">
+  <h2>Administration</h2>
+  <div class="settings-reference-row settings-disabled"><strong>Team &amp; Roles</strong><span class="admin-tag">Admin</span><b>›</b></div>
 </section>
-<form method="post" action="{% url 'logout' %}" class="settings-logout">{% csrf_token %}<button type="submit">Log out</button></form>
+
+<form method="post" action="{% url 'logout' %}" class="settings-reference-logout">{% csrf_token %}<button type="submit">Log out</button></form>
 {% endblock %}
