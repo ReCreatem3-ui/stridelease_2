@@ -1306,3 +1306,22 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   background:#f4f8ff; color:#245bb5; font-size:13px; font-weight:650; cursor:pointer;
 }
 .maintenance-status-action:hover { background:#eaf1ff; }
+
+
+/* Maintenance photos and chronological history */
+.maintenance-photos { display:flex; gap:9px; overflow-x:auto; margin:12px 0; }
+.maintenance-photos a { display:block; flex:0 0 88px; height:88px; overflow:hidden; border-radius:10px; }
+.maintenance-photos img { width:100%; height:100%; object-fit:cover; }
+.maintenance-history { margin-top:12px; border-top:1px solid #e8edf4; padding-top:10px; }
+.maintenance-history summary { color:#40516a; font-size:13px; font-weight:650; cursor:pointer; }
+.maintenance-history ol { margin:12px 0 0; padding-left:19px; }
+.maintenance-history li { padding:0 0 12px 3px; color:#334155; font-size:13px; }
+.maintenance-history li span { display:block; color:#8491a3; font-size:11px; margin-top:3px; }
+.maintenance-history li p { margin:5px 0 0; color:#64748b; }
+.maintenance-status-actions input[name="history_note"] {
+  flex:1; min-width:0; border:1px solid #dce3ed; border-radius:8px; padding:8px 10px;
+}
+@media(max-width:420px) {
+  .maintenance-status-actions { flex-wrap:wrap; gap:8px; }
+  .maintenance-status-actions input[name="history_note"] { flex-basis:100%; }
+}
