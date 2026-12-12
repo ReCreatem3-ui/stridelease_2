@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 
 class Property(models.Model):
@@ -231,3 +232,16 @@ class Expense(models.Model):
 
     def __str__(self):
         return f"{self.get_category_display()} · {self.property.name}"
+
+
+class NotificationReadState(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notification_read_states")
+    notification_key = models.CharField(max_length=80)
+    read_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "notification_key"], name="unique_user_notification_read")]
+        ordering = ["-read_at"]
+
+    def __str__(self):
+        return f"{self.user_id}: {self.notification_key}"
