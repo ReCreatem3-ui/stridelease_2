@@ -16,7 +16,7 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, Payment, Property, RenewalNotice, Tenant, Unit
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -260,92 +260,99 @@ def queue_renewal(request, lease_id):
     return redirect(reverse("records", kwargs={"kind": "leases"}))
 
 
-@login_required
-def notifications(request):
+def _build_notifications(user):
     today = timezone.localdate()
     cutoff = today + timedelta(days=90)
     alerts = []
 
     expiring_leases = Lease.objects.filter(
-        unit__property__owner=request.user,
-        tenant__owner=request.user,
+        unit__property__owner=user, tenant__owner=user,
         status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
-        end_date__gte=today,
-        end_date__lte=cutoff,
+        end_date__gte=today, end_date__lte=cutoff,
     ).select_related("tenant", "unit__property")
     for lease in expiring_leases:
         days_left = (lease.end_date - today).days
-        alerts.append(
-            {
-                "type": "lease",
-                "title": f"Lease expiring: {lease.tenant.company_name}",
-                "message": f"{lease.unit.property.name}, unit {lease.unit.unit_number} · {days_left} day(s) left",
-                "url": reverse("records", kwargs={"kind": "leases"}),
-                "date": lease.end_date.isoformat(),
-            }
-        )
+        alerts.append({
+            "id": f"lease:{lease.pk}", "type": "lease",
+            "title": f"Lease expiring: {lease.tenant.company_name}",
+            "message": f"{lease.unit.property.name}, unit {lease.unit.unit_number} · {days_left} day(s) left",
+            "url": reverse("records", kwargs={"kind": "leases"}),
+            "date": lease.end_date.isoformat(),
+        })
 
     overdue_payments = Payment.objects.filter(
-        lease__unit__property__owner=request.user,
-        lease__tenant__owner=request.user,
-    ).filter(
-        Q(status=Payment.Status.OVERDUE)
-        | Q(status=Payment.Status.PENDING, payment_date__lt=today)
-    ).select_related("lease__tenant", "lease__unit__property")
+        lease__unit__property__owner=user, lease__tenant__owner=user,
+    ).filter(Q(status=Payment.Status.OVERDUE) | Q(status=Payment.Status.PENDING, payment_date__lt=today)).select_related("lease__tenant", "lease__unit__property")
     for payment in overdue_payments[:10]:
-        alerts.append(
-            {
-                "type": "payment",
-                "title": f"Overdue payment: {payment.lease.tenant.company_name}",
-                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
-                "url": reverse("records", kwargs={"kind": "payments"}),
-                "date": payment.payment_date.isoformat(),
-            }
-        )
+        alerts.append({
+            "id": f"payment:{payment.pk}", "type": "payment",
+            "title": f"Overdue payment: {payment.lease.tenant.company_name}",
+            "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
+            "url": reverse("records", kwargs={"kind": "payments"}),
+            "date": payment.payment_date.isoformat(),
+        })
 
-    renewal_notices = RenewalNotice.objects.filter(
-        sent_at__isnull=True,
-        lease__unit__property__owner=request.user,
-        lease__tenant__owner=request.user,
-    ).select_related("lease__tenant", "lease__unit__property")
+    renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__owner=user, lease__tenant__owner=user).select_related("lease__tenant", "lease__unit__property")
     for notice in renewal_notices[:10]:
-        alerts.append(
-            {
-                "type": "renewal",
-                "title": f"Renewal reminder queued: {notice.lease.tenant.company_name}",
-                "message": f"{notice.lease.unit.property.name}, unit {notice.lease.unit.unit_number}",
-                "url": reverse("records", kwargs={"kind": "leases"}),
-                "date": notice.queued_at.date().isoformat(),
-            }
-        )
+        alerts.append({
+            "id": f"renewal:{notice.pk}", "type": "renewal",
+            "title": f"Renewal reminder queued: {notice.lease.tenant.company_name}",
+            "message": f"{notice.lease.unit.property.name}, unit {notice.lease.unit.unit_number}",
+            "url": reverse("records", kwargs={"kind": "leases"}),
+            "date": notice.queued_at.date().isoformat(),
+        })
 
-    maintenance_items = MaintenanceRequest.objects.filter(
-        unit__property__owner=request.user,
-        status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS],
-    ).select_related("unit__property")
+    maintenance_items = MaintenanceRequest.objects.filter(unit__property__owner=user, status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS]).select_related("unit__property")
     for item in maintenance_items[:10]:
         alerts.append({
-            "type": "maintenance",
+            "id": f"maintenance:{item.pk}", "type": "maintenance",
             "title": f"New maintenance request: {item.issue}",
             "message": f"{item.unit.property.name}, unit {item.unit.unit_number} · {item.get_priority_display()} priority",
             "url": reverse("maintenance"),
             "date": item.created_at.date().isoformat(),
         })
 
-    alerts.sort(key=lambda alert: alert["date"])
-    return JsonResponse({"notifications": alerts[:20], "alert_count": len(alerts[:20])})
+    alerts.sort(key=lambda alert: alert["date"], reverse=True)
+    return alerts[:20]
 
 
+@login_required
+def notifications(request):
+    alerts = _build_notifications(request.user)
+    read_keys = set(NotificationReadState.objects.filter(user=request.user, notification_key__in=[item["id"] for item in alerts]).values_list("notification_key", flat=True))
+    for alert in alerts:
+        alert["is_read"] = alert["id"] in read_keys
+    unread_count = sum(not alert["is_read"] for alert in alerts)
+    return JsonResponse({"notifications": alerts, "alert_count": unread_count, "unread_count": unread_count})
+
+
+@login_required
+def mark_notification_read(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+    key = request.POST.get("notification_id", "").strip()
+    if not key or len(key) > 80:
+        return JsonResponse({"error": "Invalid notification."}, status=400)
+    if key not in {item["id"] for item in _build_notifications(request.user)}:
+        return JsonResponse({"error": "Notification not found."}, status=404)
+    NotificationReadState.objects.update_or_create(user=request.user, notification_key=key, defaults={"read_at": timezone.now()})
+    return JsonResponse({"ok": True, "notification_id": key})
+
+
+@login_required
+def mark_all_notifications_read(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required."}, status=405)
+    now = timezone.now()
+    for item in _build_notifications(request.user):
+        NotificationReadState.objects.update_or_create(user=request.user, notification_key=item["id"], defaults={"read_at": now})
+    return JsonResponse({"ok": True})
 
 
 @login_required
 def notification_center(request):
     payload = json.loads(notifications(request).content.decode("utf-8"))
-    return render(request, "notification_center.html", {
-        "active_page": "notifications",
-        "alerts": payload["notifications"],
-        "alert_count": payload["alert_count"],
-    })
+    return render(request, "notification_center.html", {"active_page": "notifications", "alerts": payload["notifications"], "alert_count": payload["alert_count"]})
 
 
 def service_worker(request):
