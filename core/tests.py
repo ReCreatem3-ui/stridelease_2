@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, Unit
 
 
 class DataStructureTests(TestCase):
@@ -577,3 +577,55 @@ class MaintenanceEvidenceTests(TestCase):
         )
         page = self.client.get(reverse("maintenance"))
         self.assertNotContains(page, "Private issue")
+
+
+
+class NotificationSynchronizationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="notification-owner", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Notification Plaza", address="5 Alert Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="5A", sq_ft=750)
+        self.tenant = Tenant.objects.create(owner=self.user, company_name="Alert Tenant")
+        self.lease = Lease.objects.create(
+            unit=self.unit,
+            tenant=self.tenant,
+            start_date=date.today() - timedelta(days=30),
+            end_date=date.today() + timedelta(days=20),
+            monthly_rent=Decimal("1500.00"),
+        )
+
+    def test_mark_one_notification_read_persists_in_database(self):
+        key = f"lease:{self.lease.pk}"
+        response = self.client.post(reverse("mark_notification_read"), {"notification_id": key})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(NotificationReadState.objects.filter(user=self.user, notification_key=key).exists())
+
+        payload = self.client.get(reverse("notifications")).json()
+        alert = next(item for item in payload["notifications"] if item["id"] == key)
+        self.assertTrue(alert["is_read"])
+        self.assertEqual(payload["unread_count"], 0)
+
+    def test_mark_all_notifications_read_persists_for_current_user_only(self):
+        response = self.client.post(reverse("mark_all_notifications_read"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(NotificationReadState.objects.filter(user=self.user, notification_key=f"lease:{self.lease.pk}").exists())
+
+        other_user = get_user_model().objects.create_user(username="notification-other")
+        other_property = Property.objects.create(owner=other_user, name="Other Alert Plaza", address="9 Private Road")
+        other_unit = Unit.objects.create(property=other_property, unit_number="9A", sq_ft=700)
+        other_tenant = Tenant.objects.create(owner=other_user, company_name="Private Alert Tenant")
+        other_lease = Lease.objects.create(
+            unit=other_unit,
+            tenant=other_tenant,
+            start_date=date.today(),
+            end_date=date.today() + timedelta(days=10),
+            monthly_rent=Decimal("1000.00"),
+        )
+        self.assertFalse(NotificationReadState.objects.filter(user=other_user, notification_key=f"lease:{other_lease.pk}").exists())
+
+    def test_read_endpoint_rejects_get_and_unknown_notification(self):
+        get_response = self.client.get(reverse("mark_notification_read"))
+        unknown_response = self.client.post(reverse("mark_notification_read"), {"notification_id": "lease:999999"})
+        self.assertEqual(get_response.status_code, 405)
+        self.assertEqual(unknown_response.status_code, 404)
