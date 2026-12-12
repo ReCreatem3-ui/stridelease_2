@@ -208,23 +208,49 @@
   const notificationCards = document.querySelectorAll("[data-alert-id]");
   const unreadCount = document.querySelector("[data-unread-count]");
   const markAllRead = document.querySelector("[data-mark-all-read]");
-  const refreshUnreadCount = () => {
+  const csrfToken = document.cookie.split("; ").find((item) => item.startsWith("csrftoken="))?.split("=")[1] || "";
+  const updateUnreadCount = () => {
     const count = document.querySelectorAll("[data-alert-id]:not(.is-read)").length;
     if (unreadCount) unreadCount.textContent = String(count);
   };
-  notificationCards.forEach((card) => {
-    const key = "stridelease-read-" + card.dataset.alertId;
-    if (localStorage.getItem(key) === "true") card.classList.add("is-read");
-    card.addEventListener("click", () => localStorage.setItem(key, "true"));
-  });
-  if (markAllRead) markAllRead.addEventListener("click", () => {
-    notificationCards.forEach((card) => {
-      card.classList.add("is-read");
-      localStorage.setItem("stridelease-read-" + card.dataset.alertId, "true");
+  const sendNotificationAction = async (url, body) => {
+    const response = await fetch(url, {
+      method: "POST", credentials: "same-origin",
+      headers: { "X-CSRFToken": decodeURIComponent(csrfToken), "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" },
+      body: body ? new URLSearchParams(body).toString() : "",
     });
-    refreshUnreadCount();
+    if (!response.ok) throw new Error("Notification update failed (" + response.status + ").");
+    return response.json();
+  };
+  notificationCards.forEach((card) => {
+    if (card.querySelector(".notification-unread-dot")?.hidden) card.classList.add("is-read");
+    card.addEventListener("click", async (event) => {
+      if (card.classList.contains("is-read")) return;
+      event.preventDefault();
+      try {
+        await sendNotificationAction(card.dataset.readUrl, { notification_id: card.dataset.alertId });
+        card.classList.add("is-read");
+        const dot = card.querySelector(".notification-unread-dot");
+        if (dot) dot.hidden = true;
+        updateUnreadCount();
+      } catch (error) { console.error(error); }
+      window.location.assign(card.href);
+    });
   });
-  refreshUnreadCount();
+  if (markAllRead) markAllRead.addEventListener("click", async () => {
+    markAllRead.disabled = true;
+    try {
+      await sendNotificationAction(markAllRead.dataset.readAllUrl, null);
+      notificationCards.forEach((card) => {
+        card.classList.add("is-read");
+        const dot = card.querySelector(".notification-unread-dot");
+        if (dot) dot.hidden = true;
+      });
+      updateUnreadCount();
+    } catch (error) { console.error(error); }
+    finally { markAllRead.disabled = false; }
+  });
+  updateUnreadCount();
   const chart = document.getElementById("cash-chart");
   const labelsTarget = document.getElementById("chart-labels");
   const labelsNode = document.getElementById("chart-label-data");
