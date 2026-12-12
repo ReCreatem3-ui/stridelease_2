@@ -175,6 +175,15 @@
           const link = document.createElement("a");
           link.className = `notification-item notification-${item.type}`;
           link.href = item.url;
+          link.dataset.notificationId = item.id;
+          link.addEventListener("click", async (event) => {
+            if (item.is_read) return;
+            event.preventDefault();
+            try {
+              await sendNotificationAction(notificationButton.dataset.markReadUrl, { notification_id: item.id });
+            } catch (error) { console.error(error); }
+            window.location.assign(link.href);
+          });
           const title = document.createElement("strong");
           title.textContent = item.title;
           const message = document.createElement("span");
