@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block breadcrumb %}Documents{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">PROPERTY FILES</p><h1>Documents</h1><p class="heading-subtitle">Keep property agreements, reports, and supporting files together.</p></div>
+</div>
+
+<section class="panel document-upload-panel">
+  <div class="panel-heading"><div><h2>Upload a document</h2><p>PDF, Word, Excel, JPG, or PNG · Maximum 10 MB</p></div></div>
+  <form method="post" enctype="multipart/form-data" class="document-upload-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <label class="document-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</label>
+    {% endfor %}
+    <button class="button button-primary" type="submit">Upload document</button>
+  </form>
+</section>
+
+<section class="panel activity-panel document-list-panel">
+  <div class="panel-heading"><div><h2>Stored documents</h2><p>Files are only available to the owner of the associated property.</p></div></div>
+  {% for document in documents %}
+  <article class="document-row">
+    <div class="document-file-icon">DOC</div>
+    <div class="document-copy"><strong>{{ document.title }}</strong><span>{{ document.property.name }} · Uploaded {{ document.uploaded_at|date:"M j, Y" }}</span>{% if document.description %}<small>{{ document.description }}</small>{% endif %}</div>
+    <a class="text-link" href="{% url 'download_document' document.pk %}">Download →</a>
+  </article>
+  {% empty %}
+  <div class="empty-state"><strong>No documents yet</strong><p>Upload your first property document using the form above.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}
