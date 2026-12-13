@@ -252,7 +252,7 @@ def records(request, kind):
         if target and not can_change_property(request.user, target, "create"):
             return HttpResponse("Your role does not permit creating records for this property.", status=403)
         record = form.save(commit=False)
-        if kind == "properties":
+        if kind in ("properties", "tenants"):
             record.owner = request.user
         record.save()
         ActionLog.objects.create(
@@ -302,7 +302,7 @@ def edit_record(request, kind, record_id):
         if kind == "properties" or (kind == "tenants" and record.owner_id != request.user.pk):
             return HttpResponse("Only the record owner can edit this record.", status=403)
         record = form.save(commit=False)
-        if kind in ("properties", "tenants"):
+        if kind == "properties":
             record.owner = request.user
         record.save()
         ActionLog.objects.create(
