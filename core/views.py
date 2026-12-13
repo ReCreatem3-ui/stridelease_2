@@ -244,6 +244,13 @@ def records(request, kind):
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
+        target = form.cleaned_data.get("property")
+        if target is None and form.cleaned_data.get("unit"):
+            target = form.cleaned_data["unit"].property
+        if target is None and form.cleaned_data.get("lease"):
+            target = form.cleaned_data["lease"].unit.property
+        if target and not can_change_property(request.user, target, "create"):
+            return HttpResponse("Your role does not permit creating records for this property.", status=403)
         record = form.save(commit=False)
         if kind in ("properties", "tenants"):
             record.owner = request.user
@@ -289,6 +296,11 @@ def edit_record(request, kind, record_id):
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
+        target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
+        if target and not can_change_property(request.user, target, "edit"):
+            return HttpResponse("Your role does not permit editing records for this property.", status=403)
+        if kind == "properties":
+            return HttpResponse("Only the property owner can edit property settings.", status=403)
         record = form.save(commit=False)
         if kind in ("properties", "tenants"):
             record.owner = request.user
@@ -319,6 +331,11 @@ def delete_record(request, kind, record_id):
         "tenants": lambda: record.leases.exists(),
         "leases": lambda: record.payments.exists(),
     }
+    target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
+    if kind == "properties":
+        return HttpResponse("Only the property owner can delete a property.", status=403)
+    if target and not can_change_property(request.user, target, "delete"):
+        return HttpResponse("Your role does not permit deleting records.", status=403)
     if request.method == "POST":
         if dependencies[kind]():
             messages.error(request, f"This {singular} has linked records and can’t be deleted yet.")
@@ -684,6 +701,8 @@ def cash_flow(request):
         if entry_type == "expense":
             expense_form = ExpenseForm(request.POST, user=request.user)
             if expense_form.is_valid():
+                if not can_change_property(request.user, expense_form.cleaned_data["property"], "create"):
+                    return HttpResponse("Your role does not permit recording expenses.", status=403)
                 expense = expense_form.save()
                 ActionLog.objects.create(
                     user=request.user,
@@ -695,6 +714,8 @@ def cash_flow(request):
         else:
             payment_form = PaymentForm(request.POST, user=request.user)
             if payment_form.is_valid():
+                if not can_change_property(request.user, payment_form.cleaned_data["lease"].unit.property, "create"):
+                    return HttpResponse("Your role does not permit recording payments.", status=403)
                 payment = payment_form.save()
                 ActionLog.objects.create(
                     user=request.user,
