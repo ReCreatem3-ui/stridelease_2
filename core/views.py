@@ -8,15 +8,16 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit, UserPreference
+from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
+from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit, UserPreference
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -140,6 +141,69 @@ def dashboard(request):
         "show_onboarding_prompt": not preferences.onboarding_completed,
     }
     return render(request, "dashboard.html", context)
+
+
+
+@login_required
+def documents(request):
+    form = DocumentForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        user=request.user,
+    )
+    if request.method == "POST" and form.is_valid():
+        document = form.save(commit=False)
+        document.uploaded_by = request.user
+        document.save()
+        ActionLog.objects.create(
+            user=request.user,
+            action_type="document.uploaded",
+            payload_snapshot={"id": document.pk, "title": document.title, "property": document.property.name},
+        )
+        messages.success(request, "Document uploaded.")
+        return redirect("documents")
+
+    items = Document.objects.filter(property__owner=request.user).select_related("property", "uploaded_by")
+    return render(request, "documents.html", {
+        "active_page": "documents",
+        "documents": items[:100],
+        "form": form,
+    })
+
+
+@login_required
+def download_document(request, document_id):
+    document = get_object_or_404(
+        Document.objects.filter(property__owner=request.user),
+        pk=document_id,
+    )
+    try:
+        document.file.open("rb")
+    except (OSError, ValueError):
+        messages.error(request, "This document is currently unavailable.")
+        return redirect("documents")
+    filename = document.file.name.rsplit("/", 1)[-1]
+    return FileResponse(document.file, as_attachment=True, filename=filename)
+
+
+@login_required
+def audit_log(request):
+    logs = ActionLog.objects.filter(user=request.user)
+    selected_action = request.GET.get("action", "").strip()
+    search_term = request.GET.get("q", "").strip()[:80]
+    if selected_action:
+        logs = logs.filter(action_type=selected_action)
+    if search_term:
+        logs = logs.filter(action_type__icontains=search_term)
+    action_types = ActionLog.objects.filter(user=request.user).values_list("action_type", flat=True).distinct().order_by("action_type")
+    page_obj = Paginator(logs, 25).get_page(request.GET.get("page"))
+    return render(request, "audit_log.html", {
+        "active_page": "audit_log",
+        "page_obj": page_obj,
+        "action_types": action_types,
+        "selected_action": selected_action,
+        "search_term": search_term,
+    })
 
 
 @login_required
