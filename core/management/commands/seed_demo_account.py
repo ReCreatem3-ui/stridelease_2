@@ -69,9 +69,16 @@ class Command(BaseCommand):
         units_data = [
             ("101", "1", 820, "OCCUPIED", "18500.00"),
             ("102", "1", 760, "OCCUPIED", "17200.00"),
+            ("103", "1", 790, "OCCUPIED", "17800.00"),
+            ("104", "1", 805, "VACANT", "18000.00"),
             ("201", "2", 910, "OCCUPIED", "21000.00"),
-            ("202", "2", 880, "VACANT", "20500.00"),
+            ("202", "2", 880, "OCCUPIED", "20500.00"),
+            ("203", "2", 895, "EXPIRING", "21500.00"),
+            ("204", "2", 870, "VACANT", "19800.00"),
             ("301", "3", 1050, "EXPIRING", "24500.00"),
+            ("302", "3", 990, "OCCUPIED", "23200.00"),
+            ("303", "3", 1010, "OCCUPIED", "23800.00"),
+            ("304", "3", 970, "VACANT", "22500.00"),
         ]
         units = {}
         for number, floor, area, status, rent in units_data:
@@ -92,6 +99,13 @@ class Command(BaseCommand):
             ("Mira Santos", "Mira Santos", "mira.santos@example.test", "+63 917 555 0102"),
             ("Brightline Consulting", "Noah Reyes", "noah.reyes@example.test", "+63 917 555 0103"),
             ("Harbor Creative Co.", "Avery Lim", "avery.lim@example.test", "+63 917 555 0104"),
+            ("Summit Analytics", "Taylor Garcia", "taylor.garcia@example.test", "+63 917 555 0105"),
+            ("Willow & Co.", "Jordan Dela Cruz", "jordan.delacruz@example.test", "+63 917 555 0106"),
+            ("Metroline Services", "Casey Mendoza", "casey.mendoza@example.test", "+63 917 555 0107"),
+            ("Cobalt Media", "Riley Bautista", "riley.bautista@example.test", "+63 917 555 0108"),
+            ("Greenfield Partners", "Morgan Reyes", "morgan.reyes@example.test", "+63 917 555 0109"),
+            ("Pinecrest Trading", "Drew Villanueva", "drew.villanueva@example.test", "+63 917 555 0110"),
+            ("Studio Eleven", "Alexis Flores", "alexis.flores@example.test", "+63 917 555 0111"),
         ]
         tenants = {}
         for company, contact, tenant_email, phone in tenants_data:
@@ -106,7 +120,10 @@ class Command(BaseCommand):
             ("101", "Northstar Design Studio", 30, 335, "18500.00", "ACTIVE"),
             ("102", "Mira Santos", 75, 440, "17200.00", "ACTIVE"),
             ("201", "Brightline Consulting", 120, 485, "21000.00", "ACTIVE"),
-            ("301", "Harbor Creative Co.", 15, 350, "24500.00", "EXPIRING_SOON"),
+            ("203", "Harbor Creative Co.", 15, 350, "21500.00", "EXPIRING_SOON"),
+            ("301", "Summit Analytics", 95, 270, "24500.00", "ACTIVE"),
+            ("302", "Willow & Co.", 65, 300, "23200.00", "ACTIVE"),
+            ("303", "Metroline Services", 45, 320, "23800.00", "ACTIVE"),
         ]
         leases = {}
         for unit_no, tenant_name, start_ago, end_ahead, rent, status in lease_specs:
@@ -128,7 +145,10 @@ class Command(BaseCommand):
             ("101", 3, "18500.00", "PAID", "Monthly rent received · bank transfer"),
             ("102", 2, "17200.00", "PAID", "Monthly rent received · e-wallet"),
             ("201", 1, "21000.00", "PAID", "Monthly rent received · bank transfer"),
-            ("301", 0, "24500.00", "PENDING", "Upcoming rent payment"),
+            ("203", 0, "21500.00", "PENDING", "Upcoming rent payment"),
+            ("301", 2, "24500.00", "PAID", "Monthly rent received · bank transfer"),
+            ("302", 1, "23200.00", "PAID", "Monthly rent received · e-wallet"),
+            ("303", 0, "23800.00", "PENDING", "Upcoming rent payment"),
         ]
         for unit_no, days_ago, amount, status, note in payment_specs:
             Payment.objects.update_or_create(
@@ -153,36 +173,21 @@ class Command(BaseCommand):
             )
 
         maintenance_specs = [
-            (
-                "201",
-                "Air-conditioning preventive service",
-                "NORMAL",
-                "Planned maintenance visit: " + (today + timedelta(days=2)).isoformat()
-                + ". Inspect filters and test cooling performance.",
-                "OPEN",
-            ),
-            (
-                "102",
-                "Bathroom exhaust fan replacement",
-                "NORMAL",
-                "Parts are ready. Planned maintenance visit: "
-                + (today + timedelta(days=4)).isoformat() + ".",
-                "IN_PROGRESS",
-            ),
-            (
-                "101",
-                "Kitchen sink leak",
-                "URGENT",
-                "Tenant reported a slow leak beneath the sink. Please inspect and repair.",
-                "OPEN",
-            ),
-            (
-                "201",
-                "Hallway lighting inspection",
-                "LOW",
-                "Completed sample request for maintenance-history demonstration.",
-                "DONE",
-            ),
+            ("201", "Air-conditioning preventive service", "NORMAL",
+             "Planned maintenance visit: " + (today + timedelta(days=2)).isoformat()
+             + ". Inspect filters and test cooling performance.", "OPEN"),
+            ("102", "Bathroom exhaust fan replacement", "NORMAL",
+             "Parts are ready. Planned maintenance visit: "
+             + (today + timedelta(days=4)).isoformat() + ".", "IN_PROGRESS"),
+            ("101", "Kitchen sink leak", "URGENT",
+             "Tenant reported a slow leak beneath the sink. Please inspect and repair.", "OPEN"),
+            ("203", "Balcony drain cleaning", "LOW",
+             "Planned maintenance visit: " + (today + timedelta(days=6)).isoformat()
+             + ". Clear debris and test drainage.", "OPEN"),
+            ("301", "Hallway lighting inspection", "LOW",
+             "Completed sample request for maintenance-history demonstration.", "DONE"),
+            ("302", "Water pressure check", "NORMAL",
+             "Completed sample plumbing inspection.", "DONE"),
         ]
         for unit_no, issue, priority, details, status in maintenance_specs:
             item, created_request = MaintenanceRequest.objects.update_or_create(
