@@ -31,6 +31,9 @@ class PropertyRolePermissionTests(TestCase):
             "unit_number": "102",
             "monthly_rent": "12000.00",
             "status": "VACANT",
+            "sq_ft": "700",
+            "base_tax_rate": "0",
+            "floor": "",
         })
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Unit.objects.filter(unit_number="102").exists())
@@ -42,6 +45,9 @@ class PropertyRolePermissionTests(TestCase):
             "unit_number": "102",
             "monthly_rent": "12000.00",
             "status": "VACANT",
+            "sq_ft": "700",
+            "base_tax_rate": "0",
+            "floor": "",
         })
         self.assertRedirects(response, reverse("records", args=["units"]))
         new_unit = Unit.objects.get(unit_number="102")
