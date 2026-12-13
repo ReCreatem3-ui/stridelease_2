@@ -318,6 +318,7 @@ class UserPreference(models.Model):
     in_app_notifications = models.BooleanField(default=True)
     reminder_lease_days = models.PositiveSmallIntegerField(default=30)
     reminder_rent_days = models.PositiveSmallIntegerField(default=3)
+    onboarding_completed = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
