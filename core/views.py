@@ -298,8 +298,8 @@ def edit_record(request, kind, record_id):
         target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None) or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
         if target and not can_change_property(request.user, target, "edit"):
             return HttpResponse("Your role does not permit editing records for this property.", status=403)
-        if kind == "properties" or (kind == "tenants" and record.owner_id != request.user.pk):
-            return HttpResponse("Only the record owner can edit this record.", status=403)
+        if kind == "tenants" and record.owner_id != request.user.pk:
+            return HttpResponse("Only the tenant record owner can edit this record.", status=403)
         record = form.save(commit=False)
         if kind == "properties":
             record.owner = request.user
@@ -331,8 +331,8 @@ def delete_record(request, kind, record_id):
         "leases": lambda: record.payments.exists(),
     }
     target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
-    if kind == "properties" or (kind == "tenants" and record.owner_id != request.user.pk):
-        return HttpResponse("Only the record owner can delete this record.", status=403)
+    if kind == "tenants" and record.owner_id != request.user.pk:
+        return HttpResponse("Only the tenant record owner can delete this record.", status=403)
     if target and not can_change_property(request.user, target, "delete"):
         return HttpResponse("Your role does not permit deleting records.", status=403)
     if request.method == "POST":
