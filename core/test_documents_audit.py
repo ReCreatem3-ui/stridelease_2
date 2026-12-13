@@ -94,5 +94,5 @@ class AuditLogAccessTests(TestCase):
         response = self.client.get(reverse("audit_log"), {"action": "lease.created"})
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Lease.Created")
-        self.assertNotContains(response, "Payment.Created")
+        visible_actions = [entry.action_type for entry in response.context["page_obj"].object_list]
+        self.assertEqual(visible_actions, ["lease.created"])
