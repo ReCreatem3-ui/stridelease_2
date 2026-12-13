@@ -65,4 +65,6 @@ class PropertyRolePermissionTests(TestCase):
 
     def test_non_owner_cannot_manage_team_members(self):
         self.set_role(PropertyMembership.Role.ADMIN)
-        self.assertEqual(self.client.get(reverse("teams")).status_code, 404)
+        response = self.client.get(reverse("teams"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["selected_property"])
