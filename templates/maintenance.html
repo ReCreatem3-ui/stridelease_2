@@ -1,3 +1,4 @@
+{% load date_tags %}
 {% extends "base.html" %}
 {% block title %}Maintenance{% endblock %}
 {% block breadcrumb %}Maintenance{% endblock %}
@@ -17,7 +18,7 @@
   <article class="maintenance-card priority-{{ item.priority|lower }}">
     <div class="maintenance-copy">
       <strong>{{ item.issue }}</strong>
-      <span>Unit {{ item.unit.unit_number }} · {{ item.unit.property.name }} · {{ item.get_priority_display }} · {{ item.created_at|date:"M j, Y" }}</span>
+      <span>Unit {{ item.unit.unit_number }} · {{ item.unit.property.name }} · {{ item.get_priority_display }} · {{ item.created_at|preference_date:user.preferences.date_format }}</span>
     </div>
     <span class="maintenance-status status-{{ item.status|lower }}">{{ item.get_status_display }}</span>
     {% if item.details %}<p>{{ item.details }}</p>{% endif %}
