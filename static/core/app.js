@@ -85,13 +85,6 @@
   });
   if (maintenanceBackdrop && maintenanceBackdrop.querySelector(".field-error")) setMaintenanceSheet(true);
 
-  document.querySelectorAll("[data-pref]").forEach((input) => {
-    const key = "stridelease-pref-" + input.dataset.pref;
-    const saved = localStorage.getItem(key);
-    if (saved !== null) input.checked = saved === "true";
-    input.addEventListener("change", () => localStorage.setItem(key, String(input.checked)));
-  });
-
   const expenseBackdrop = document.querySelector("[data-expense-backdrop]");
   const openExpense = document.querySelector("[data-open-expense]");
   const closeExpense = document.querySelector("[data-close-expense]");
