@@ -251,6 +251,8 @@ def records(request, kind):
             target = form.cleaned_data["lease"].unit.property
         if target and not can_change_property(request.user, target, "create"):
             return HttpResponse("Your role does not permit creating records for this property.", status=403)
+        if kind == "tenants" and not any(can_change_property(request.user, prop, "create") for prop in accessible_properties(request.user)):
+            return HttpResponse("Your role does not permit creating tenant records.", status=403)
         record = form.save(commit=False)
         if kind in ("properties", "tenants"):
             record.owner = request.user
