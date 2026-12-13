@@ -1325,3 +1325,33 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .maintenance-status-actions { flex-wrap:wrap; gap:8px; }
   .maintenance-status-actions input[name="history_note"] { flex-basis:100%; }
 }
+
+/* Account-backed settings controls */
+.settings-form { display:grid; gap:10px; }
+.settings-field {
+  display:flex; min-height:42px; align-items:center; justify-content:space-between;
+  gap:12px; padding:5px 11px; margin-bottom:5px; border-radius:10px;
+  color:#26334a; background:#fff; box-shadow:0 2px 4px #15213a38;
+}
+.settings-field > span { font-size:11px; font-weight:600; }
+.settings-field select {
+  width:min(58%,220px); min-height:31px; padding:4px 8px;
+  border:1px solid #d5dce7; border-radius:7px; color:#40516a;
+  background:#fff; font:inherit; font-size:10px;
+}
+.settings-note {
+  margin:6px 4px 9px; color:#718096; font-size:9px; line-height:1.5;
+}
+.settings-save {
+  width:100%; min-height:42px; margin:2px 3px 16px;
+  border:0; border-radius:9px; color:#fff; background:#202b40;
+  font-size:12px; font-weight:700; cursor:pointer;
+}
+.settings-save:hover { background:#2d3b55; }
+.settings-field select:focus-visible,.settings-save:focus-visible {
+  outline:2px solid #397ded; outline-offset:2px;
+}
+@media(max-width:760px) {
+  .settings-field { min-height:43px; }
+  .settings-field select { width:min(55%,190px); }
+}
