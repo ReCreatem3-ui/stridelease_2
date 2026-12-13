@@ -1355,3 +1355,92 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   .settings-field { min-height:43px; }
   .settings-field select { width:min(55%,190px); }
 }
+
+/* Global dark theme. app.js resolves System to the current OS color scheme. */
+body[data-theme="dark"] {
+  --paper:#111827; --navy:#e5eaf3; --line:#293548; --white:#1b2638;
+  color-scheme:dark; background:#111827; color:#e5eaf3;
+}
+body[data-theme="dark"] .main-area,
+body[data-theme="dark"] .page-content { background:#111827; }
+body[data-theme="dark"] .topbar,
+body[data-theme="dark"] .metric-card,
+body[data-theme="dark"] .panel,
+body[data-theme="dark"] .form-panel,
+body[data-theme="dark"] .records-panel,
+body[data-theme="dark"] .notification-popover,
+body[data-theme="dark"] .login-card,
+body[data-theme="dark"] .settings-reference-group,
+body[data-theme="dark"] .settings-reference-profile {
+  color:#e5eaf3; background:#1b2638; border-color:#2d3a4f;
+}
+body[data-theme="dark"] .topbar { border-bottom-color:#293548; }
+body[data-theme="dark"] .breadcrumbs strong,
+body[data-theme="dark"] .panel-heading h2,
+body[data-theme="dark"] .metric-value,
+body[data-theme="dark"] .expiration-copy strong,
+body[data-theme="dark"] .table-tenant,
+body[data-theme="dark"] .amount-cell,
+body[data-theme="dark"] .empty-state,
+body[data-theme="dark"] .notification-heading h2,
+body[data-theme="dark"] .notification-item strong,
+body[data-theme="dark"] .settings-reference-group h2,
+body[data-theme="dark"] .settings-reference-row strong,
+body[data-theme="dark"] .settings-field,
+body[data-theme="dark"] h1,
+body[data-theme="dark"] h2,
+body[data-theme="dark"] h3 { color:#e5eaf3; }
+body[data-theme="dark"] .breadcrumbs,
+body[data-theme="dark"] .topbar-date,
+body[data-theme="dark"] .heading-subtitle,
+body[data-theme="dark"] .eyebrow,
+body[data-theme="dark"] .metric-label,
+body[data-theme="dark"] .metric-foot,
+body[data-theme="dark"] .expiration-copy span,
+body[data-theme="dark"] .data-table td,
+body[data-theme="dark"] .notification-heading p,
+body[data-theme="dark"] .notification-item span,
+body[data-theme="dark"] .settings-note,
+body[data-theme="dark"] .settings-reference-profile small { color:#9eabc0; }
+body[data-theme="dark"] .data-table th,
+body[data-theme="dark"] .data-table td,
+body[data-theme="dark"] .expiration-item,
+body[data-theme="dark"] .notification-heading,
+body[data-theme="dark"] .notification-item,
+body[data-theme="dark"] .record-tabs { border-color:#2d3a4f; }
+body[data-theme="dark"] .data-table th { color:#9eabc0; }
+body[data-theme="dark"] .data-table tbody tr:hover,
+body[data-theme="dark"] .notification-item:hover { background:#243249; }
+body[data-theme="dark"] .form-input,
+body[data-theme="dark"] .settings-field select,
+body[data-theme="dark"] input,
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea {
+  color:#e5eaf3; background:#111c2d; border-color:#394860;
+}
+body[data-theme="dark"] .icon-button,
+body[data-theme="dark"] .notification-close,
+body[data-theme="dark"] .button-secondary,
+body[data-theme="dark"] .small-action {
+  color:#dce5f2; background:#26344a; border-color:#3a4960;
+}
+body[data-theme="dark"] .icon-button svg { stroke:#c2cee0; }
+body[data-theme="dark"] .status-paid,
+body[data-theme="dark"] .status-occupied,
+body[data-theme="dark"] .status-active { color:#6ee7b7; background:#123c35; }
+body[data-theme="dark"] .status-pending,
+body[data-theme="dark"] .status-expiring,
+body[data-theme="dark"] .status-expiring_soon { color:#fcd34d; background:#493719; }
+body[data-theme="dark"] .status-overdue,
+body[data-theme="dark"] .status-expired { color:#fca5a5; background:#4b252b; }
+body[data-theme="dark"] .status-vacant,
+body[data-theme="dark"] .status-renewed { color:#bfcee3; background:#29394f; }
+body[data-theme="dark"] .empty-icon { background:#173c35; }
+body[data-theme="dark"] .settings-save { background:#397ded; }
+body[data-theme="dark"] .message { color:#9ce8c9; background:#123c35; }
+body[data-theme="dark"] .login-page { background:#111827; }
+body[data-theme="dark"] .login-brand .brand-name { color:#e5eaf3; }
+body[data-theme="dark"] .login-card { box-shadow:0 18px 60px #0005; }
+body[data-theme="dark"] .mobile-bottom-nav { background:#1b2638; border-color:#2d3a4f; }
+body[data-theme="dark"] .mobile-bottom-nav a { color:#9eabc0; }
+body[data-theme="dark"] .mobile-bottom-nav a.active { color:#75a9ff; }
