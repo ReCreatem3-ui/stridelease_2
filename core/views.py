@@ -158,7 +158,6 @@ def onboarding(request):
         {"title": "Create leases", "description": "Connect a tenant to a unit and record the lease dates and rent.", "url": reverse("records", args=["leases"]), "count": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).count(), "complete": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).exists(), "action": "Add lease"},
         {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).count(), "complete": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).exists(), "action": "Open cash flow"},
         {"title": "Manage maintenance", "description": "Log repair requests and update their status as work progresses.", "url": reverse("maintenance"), "count": MaintenanceRequest.objects.filter(unit__property__owner=request.user).count(), "complete": MaintenanceRequest.objects.filter(unit__property__owner=request.user).exists(), "action": "Open maintenance"},
-        {"title": "Review notifications and preferences", "description": "Choose the alerts and default settings that suit your workflow.", "url": reverse("settings"), "count": None, "complete": False, "action": "Review settings"},
     ]
     completed_steps = sum(1 for step in steps if step["complete"])
     return render(request, "onboarding.html", {
