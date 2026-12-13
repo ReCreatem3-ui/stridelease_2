@@ -55,6 +55,23 @@ class TenantForm(StyledModelForm):
 
 
 class LeaseForm(StyledModelForm):
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        if user is not None and not kwargs.get("instance"):
+            from datetime import date
+            from calendar import monthrange
+            from .models import UserPreference
+
+            preferences, _created = UserPreference.objects.get_or_create(user=user)
+            start = date.today()
+            months = int(preferences.default_lease_duration)
+            month_index = start.year * 12 + start.month - 1 + months
+            target_year, target_month = divmod(month_index, 12)
+            target_month += 1
+            end_day = min(start.day, monthrange(target_year, target_month)[1])
+            self.fields["start_date"].initial = start
+            self.fields["end_date"].initial = date(target_year, target_month, end_day)
+
     class Meta:
         model = Lease
         fields = ["unit", "tenant", "start_date", "end_date", "monthly_rent", "cam_share_pct", "status"]
@@ -90,6 +107,9 @@ class MaintenanceRequestForm(StyledModelForm):
         super().__init__(*args, user=user, **kwargs)
         if user is not None:
             self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+            from .models import UserPreference
+            preferences, _created = UserPreference.objects.get_or_create(user=user)
+            self.fields["priority"].initial = preferences.default_maintenance_priority
 
 
 class ExpenseForm(StyledModelForm):
