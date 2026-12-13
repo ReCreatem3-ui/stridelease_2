@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, Unit, UserPreference
 
 
 class DataStructureTests(TestCase):
@@ -629,3 +629,78 @@ class NotificationSynchronizationTests(TestCase):
         unknown_response = self.client.post(reverse("mark_notification_read"), {"notification_id": "lease:999999"})
         self.assertEqual(get_response.status_code, 405)
         self.assertEqual(unknown_response.status_code, 404)
+
+
+class UserPreferenceTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="settings-owner", password="safe-test-password")
+        self.client.force_login(self.user)
+
+    def valid_settings_payload(self, **overrides):
+        payload = {
+            "theme": "dark",
+            "currency": "PHP",
+            "date_format": "DD/MM/YYYY",
+            "time_format": "24h",
+            "language": "en",
+            "dashboard_density": "compact",
+            "default_landing_page": "portfolio",
+            "default_portfolio_filter": "vacant",
+            "default_payment_view": "all",
+            "default_lease_duration": "12",
+            "default_maintenance_priority": "URGENT",
+            "lease_expiry_alerts": "on",
+            "overdue_rent_alerts": "on",
+            "payment_received_alerts": "on",
+            "maintenance_updates": "on",
+            "vacancy_alerts": "on",
+            "in_app_notifications": "on",
+            "reminder_lease_days": "60",
+            "reminder_rent_days": "7",
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_settings_page_creates_account_defaults(self):
+        response = self.client.get(reverse("settings"))
+        self.assertEqual(response.status_code, 200)
+        preferences = UserPreference.objects.get(user=self.user)
+        self.assertEqual(preferences.theme, UserPreference.Theme.SYSTEM)
+        self.assertEqual(preferences.currency, UserPreference.Currency.PHP)
+        self.assertContains(response, "Appearance &amp; Regional Preferences")
+
+    def test_preferences_are_saved_to_authenticated_account(self):
+        response = self.client.post(reverse("settings"), self.valid_settings_payload())
+        self.assertRedirects(response, reverse("settings"))
+        preferences = UserPreference.objects.get(user=self.user)
+        self.assertEqual(preferences.theme, "dark")
+        self.assertEqual(preferences.currency, "PHP")
+        self.assertEqual(preferences.date_format, "DD/MM/YYYY")
+        self.assertEqual(preferences.default_landing_page, "portfolio")
+        self.assertEqual(preferences.default_portfolio_filter, "vacant")
+        self.assertEqual(preferences.reminder_lease_days, 60)
+        self.assertEqual(preferences.reminder_rent_days, 7)
+
+    def test_preferences_are_isolated_between_accounts(self):
+        self.client.post(reverse("settings"), self.valid_settings_payload(theme="dark"))
+        another_user = get_user_model().objects.create_user(username="other-settings-owner")
+        other_preferences, _ = UserPreference.objects.get_or_create(user=another_user)
+        self.assertEqual(UserPreference.objects.get(user=self.user).theme, "dark")
+        self.assertEqual(other_preferences.theme, UserPreference.Theme.SYSTEM)
+
+    def test_invalid_preference_value_does_not_overwrite_saved_settings(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.theme = UserPreference.Theme.LIGHT
+        preferences.save()
+        response = self.client.post(reverse("settings"), self.valid_settings_payload(theme="ultraviolet"))
+        self.assertEqual(response.status_code, 200)
+        preferences.refresh_from_db()
+        self.assertEqual(preferences.theme, UserPreference.Theme.LIGHT)
+
+    def test_disabling_in_app_notifications_hides_alerts(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.in_app_notifications = False
+        preferences.save()
+        response = self.client.get(reverse("notifications"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["notifications"], [])
