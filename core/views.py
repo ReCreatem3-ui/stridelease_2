@@ -55,6 +55,14 @@ def sign_up(request):
 
 @login_required
 def dashboard(request):
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    landing_routes = {
+        UserPreference.LandingPage.PORTFOLIO: "portfolio",
+        UserPreference.LandingPage.CASH_FLOW: "cash_flow",
+        UserPreference.LandingPage.MAINTENANCE: "maintenance",
+    }
+    if preferences.default_landing_page in landing_routes:
+        return redirect(landing_routes[preferences.default_landing_page])
     today = timezone.localdate()
     active_leases = Lease.objects.filter(
         status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
@@ -390,7 +398,8 @@ def portfolio(request):
         all_units = all_units.filter(property_id=int(selected_property_id))
     else:
         selected_property_id = ""
-    status_filter = request.GET.get("status", "all").lower()
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    status_filter = request.GET.get("status", preferences.default_portfolio_filter).lower()
     status_map = {
         "active": Unit.Status.OCCUPIED,
         "expiring": Unit.Status.EXPIRING,
@@ -569,6 +578,20 @@ def cash_flow(request):
     income = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     expenses = month_expenses.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     overdue = owned_payments.filter(status=Payment.Status.OVERDUE).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    payment_view = request.GET.get("view", preferences.default_payment_view)
+    if payment_view == UserPreference.PaymentView.PREVIOUS:
+        previous_month = (today.replace(day=1) - timedelta(days=1))
+        view_start = previous_month.replace(day=1)
+        view_end = today.replace(day=1)
+        owned_payments = owned_payments.filter(payment_date__gte=view_start, payment_date__lt=view_end)
+        owned_expenses = owned_expenses.filter(expense_date__gte=view_start, expense_date__lt=view_end)
+    elif payment_view == UserPreference.PaymentView.ALL:
+        pass
+    else:
+        payment_view = UserPreference.PaymentView.CURRENT
+        owned_payments = owned_payments.filter(payment_date__year=today.year, payment_date__month=today.month)
+        owned_expenses = owned_expenses.filter(expense_date__year=today.year, expense_date__month=today.month)
     recent_payments = owned_payments.order_by("-payment_date", "-created_at")[:8]
     recent_expenses = owned_expenses.order_by("-expense_date", "-created_at")[:8]
     return render(request, "cash_flow.html", {
@@ -580,6 +603,7 @@ def cash_flow(request):
         "overdue": overdue,
         "recent_payments": recent_payments,
         "recent_expenses": recent_expenses,
+        "payment_view": payment_view,
         "payment_form": payment_form,
         "expense_form": expense_form,
     })
