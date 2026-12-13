@@ -1,13 +1,15 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import views, team_views
 
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("onboarding/", views.onboarding, name="onboarding"),
     path("documents/", views.documents, name="documents"),
+    path("teams/", team_views.teams, name="teams"),
+    path("teams/<int:property_id>/<int:membership_id>/remove/", team_views.remove_team_member, name="remove_team_member"),
     path("documents/<int:document_id>/download/", views.download_document, name="download_document"),
     path("audit-log/", views.audit_log, name="audit_log"),
     path("portfolio/", views.portfolio, name="portfolio"),
