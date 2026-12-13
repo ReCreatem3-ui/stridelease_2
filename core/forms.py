@@ -1,6 +1,8 @@
+from pathlib import Path
+
 from django import forms
 
-from .models import Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
+from .models import Document, Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
 
 
 class StyledModelForm(forms.ModelForm):
@@ -124,3 +126,22 @@ class ExpenseForm(StyledModelForm):
             self.fields["property"].queryset = Property.objects.filter(owner=user)
             self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
         self.fields["unit"].required = False
+
+
+
+class DocumentForm(StyledModelForm):
+    class Meta:
+        model = Document
+        fields = ["property", "title", "description", "file"]
+
+    def clean_file(self):
+        uploaded = self.cleaned_data.get("file")
+        if not uploaded:
+            return uploaded
+        allowed_extensions = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".png", ".jpg", ".jpeg"}
+        extension = Path(uploaded.name).suffix.lower()
+        if extension not in allowed_extensions:
+            raise forms.ValidationError("Upload a PDF, Office document, or JPG/PNG image.")
+        if uploaded.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("The maximum document size is 10 MB.")
+        return uploaded
