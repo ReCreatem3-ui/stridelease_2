@@ -697,6 +697,14 @@ class UserPreferenceTests(TestCase):
         preferences.refresh_from_db()
         self.assertEqual(preferences.theme, UserPreference.Theme.LIGHT)
 
+    def test_saved_theme_preference_is_exposed_to_application_shell(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.theme = UserPreference.Theme.DARK
+        preferences.save()
+        response = self.client.get(reverse("settings"))
+        self.assertContains(response, 'data-theme-preference="dark"')
+        self.assertContains(response, 'data-theme="dark"')
+
     def test_disabling_in_app_notifications_hides_alerts(self):
         preferences, _ = UserPreference.objects.get_or_create(user=self.user)
         preferences.in_app_notifications = False
