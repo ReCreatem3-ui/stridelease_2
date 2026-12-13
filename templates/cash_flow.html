@@ -1,3 +1,4 @@
+{% load date_tags %}
 {% extends "base.html" %}
 {% load currency_tags %}
 {% load humanize %}
@@ -20,7 +21,7 @@
 <section class="cash-payment-list" aria-label="Recent payments">
   {% for payment in recent_payments %}
   <article class="cash-payment-row">
-    <div><strong>Unit {{ payment.lease.unit.unit_number }} · Rent</strong><small>{{ payment.lease.unit.property.name }} · {{ payment.payment_date|date:"M j, Y" }}</small></div>
+    <div><strong>Unit {{ payment.lease.unit.unit_number }} · Rent</strong><small>{{ payment.lease.unit.property.name }} · {{ payment.payment_date|preference_date:user.preferences.date_format }}</small></div>
     <b>{{ payment.amount|money:user.preferences.currency }}</b>
   </article>
   {% empty %}<div class="cash-empty">No payments recorded yet.</div>{% endfor %}
@@ -30,7 +31,7 @@
 <section class="cash-payment-list" aria-label="Recent expenses">
   {% for expense in recent_expenses %}
   <article class="cash-payment-row">
-    <div><strong>{{ expense.get_category_display }}{% if expense.unit %} · Unit {{ expense.unit.unit_number }}{% endif %}</strong><small>{{ expense.property.name }} · {{ expense.expense_date|date:"M j, Y" }}{% if expense.notes %} · {{ expense.notes }}{% endif %}</small></div>
+    <div><strong>{{ expense.get_category_display }}{% if expense.unit %} · Unit {{ expense.unit.unit_number }}{% endif %}</strong><small>{{ expense.property.name }} · {{ expense.expense_date|preference_date:user.preferences.date_format }}{% if expense.notes %} · {{ expense.notes }}{% endif %}</small></div>
     <b>−{{ expense.amount|money:user.preferences.currency }}</b>
   </article>
   {% empty %}<div class="cash-empty">No expenses recorded yet.</div>{% endfor %}
