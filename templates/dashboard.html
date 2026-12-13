@@ -2,6 +2,7 @@
 {% load date_tags %}
 {% load currency_tags %}
 {% block title %}Overview{% endblock %}
+{% block mobile_title %}Portfolio Summary{% endblock %}
 {% block content %}
 <div class="page-heading">
   <div><p class="eyebrow">PORTFOLIO SUMMARY</p><h1>Good to see you, {{ user.first_name|default:user.username }} <span class="wave">✦</span></h1><p class="heading-subtitle">{% now "F Y" %} · Here’s what’s happening across your portfolio.</p></div>
