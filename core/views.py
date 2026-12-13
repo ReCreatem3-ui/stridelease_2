@@ -296,7 +296,7 @@ def edit_record(request, kind, record_id):
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
-        target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
+        target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None) or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
         if target and not can_change_property(request.user, target, "edit"):
             return HttpResponse("Your role does not permit editing records for this property.", status=403)
         if kind == "properties":
@@ -363,6 +363,8 @@ def queue_renewal(request, lease_id):
         pk=lease_id,
     )
     if request.method == "POST":
+        if not can_change_property(request.user, lease.unit.property, "edit"):
+            return HttpResponse("Your role does not permit renewal actions.", status=403)
         RenewalNotice.objects.get_or_create(
             lease=lease,
             sent_at__isnull=True,
