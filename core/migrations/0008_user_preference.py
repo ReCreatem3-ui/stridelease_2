@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
                 ("currency", models.CharField(choices=[("PHP", "Philippine Peso (₱)"), ("USD", "US Dollar ($)"), ("EUR", "Euro (€)")], default="PHP", max_length=3)),
                 ("date_format", models.CharField(choices=[("MM/DD/YYYY", "MM/DD/YYYY"), ("DD/MM/YYYY", "DD/MM/YYYY"), ("YYYY-MM-DD", "YYYY-MM-DD")], default="MM/DD/YYYY", max_length=10)),
                 ("time_format", models.CharField(choices=[("12h", "12-hour"), ("24h", "24-hour")], default="12h", max_length=3)),
-                ("language", models.CharField(choices=[("en", "English"), ("fil", "Filipino")], default="en", max_length=2)),
+                ("language", models.CharField(choices=[("en", "English"), ("fil", "Filipino")], default="en", max_length=3)),
                 ("dashboard_density", models.CharField(choices=[("comfortable", "Comfortable"), ("compact", "Compact")], default="comfortable", max_length=12)),
                 ("default_landing_page", models.CharField(choices=[("dashboard", "Dashboard"), ("portfolio", "Portfolio"), ("cash_flow", "Cash Flow"), ("maintenance", "Maintenance")], default="dashboard", max_length=12)),
                 ("default_portfolio_filter", models.CharField(choices=[("all", "All units"), ("active", "Occupied"), ("vacant", "Vacant"), ("expiring", "Expiring")], default="all", max_length=10)),
