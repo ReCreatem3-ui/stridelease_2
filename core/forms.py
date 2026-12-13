@@ -3,6 +3,7 @@ from pathlib import Path
 from django import forms
 
 from .models import Document, Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
+from .permissions import accessible_properties
 
 
 class StyledModelForm(forms.ModelForm):
@@ -12,16 +13,13 @@ class StyledModelForm(forms.ModelForm):
             field.widget.attrs["class"] = "form-input"
         if user is not None:
             if "property" in self.fields:
-                self.fields["property"].queryset = Property.objects.filter(owner=user)
+                self.fields["property"].queryset = accessible_properties(user)
             if "unit" in self.fields:
-                self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+                self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user))
             if "tenant" in self.fields:
                 self.fields["tenant"].queryset = Tenant.objects.filter(owner=user)
             if "lease" in self.fields:
-                self.fields["lease"].queryset = Lease.objects.filter(
-                    unit__property__owner=user,
-                    tenant__owner=user,
-                )
+                self.fields["lease"].queryset = Lease.objects.filter(unit__property__in=accessible_properties(user))
 
 
 class PropertyForm(StyledModelForm):
@@ -108,7 +106,7 @@ class MaintenanceRequestForm(StyledModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
         if user is not None:
-            self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+            self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user))
             from .models import UserPreference
             preferences, _created = UserPreference.objects.get_or_create(user=user)
             self.fields["priority"].initial = preferences.default_maintenance_priority
@@ -123,8 +121,8 @@ class ExpenseForm(StyledModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
         if user is not None:
-            self.fields["property"].queryset = Property.objects.filter(owner=user)
-            self.fields["unit"].queryset = Unit.objects.filter(property__owner=user)
+            self.fields["property"].queryset = accessible_properties(user)
+            self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user))
         self.fields["unit"].required = False
 
 
