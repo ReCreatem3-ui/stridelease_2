@@ -1,4 +1,18 @@
 (() => {
+  const themeBody = document.body;
+  const themePreference = themeBody?.dataset.themePreference || "system";
+  const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = () => {
+    const resolvedTheme = themePreference === "system"
+      ? (themeMedia.matches ? "dark" : "light")
+      : themePreference;
+    themeBody?.setAttribute("data-theme", resolvedTheme);
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute("content", resolvedTheme === "dark" ? "#111827" : "#0f172a");
+    document.documentElement.style.colorScheme = resolvedTheme;
+  };
+  applyTheme();
+  if (themePreference === "system") themeMedia.addEventListener?.("change", applyTheme);
   let deferredInstallPrompt = null;
   const passwordToggle = document.querySelector("[data-password-toggle]");
   const passwordInput = document.getElementById("id_password");
