@@ -31,14 +31,13 @@ RECORD_CONFIG = {
 
 def owned_records(kind, user):
     properties = accessible_properties(user)
-    models = {
-        "properties": Property.objects.filter(owner=user),
-        "units": Unit.objects.filter(property__in=properties),
-        "tenants": Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=properties)).distinct(),
-        "leases": Lease.objects.filter(unit__property__in=properties),
-        "payments": Payment.objects.filter(lease__unit__property__in=properties),
-    }
-    return models[kind]
+    return {
+        'properties': Property.objects.filter(owner=user),
+        'units': Unit.objects.filter(property__in=properties),
+        'tenants': Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=properties)).distinct(),
+        'leases': Lease.objects.filter(unit__property__in=properties),
+        'payments': Payment.objects.filter(lease__unit__property__in=properties),
+    }[kind]
 
 
 def sign_up(request):
