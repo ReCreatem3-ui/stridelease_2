@@ -1,3 +1,4 @@
+{% load date_tags %}
 {% load static %}
 <!doctype html>
 <html lang="en">
@@ -81,7 +82,7 @@
       <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
       <div class="topbar-right">
         <button class="install-app-button" type="button" data-install-app hidden>Install app</button>
-        <span class="topbar-date">{% now "D, M j" %}</span>
+        {% local_date as today %}<span class="topbar-date">{{ today|preference_date:user.preferences.date_format }}</span><span class="topbar-time" data-time-format="{{ user.preferences.time_format|default:'12h' }}">--:--</span>
         <div class="notification-control">
           <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel" data-notifications-url="{% url 'notifications' %}" data-mark-read-url="{% url 'mark_notification_read' %}"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-indicator" hidden></i></button>
           <section class="notification-popover" id="notification-panel" aria-label="Notifications" hidden>
