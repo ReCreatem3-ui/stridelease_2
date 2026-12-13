@@ -16,6 +16,7 @@ class ManagementDefaultTests(TestCase):
             password="test-password",
         )
         self.client.force_login(self.user)
+        UserPreference.objects.get_or_create(user=self.user)
 
     def test_dashboard_respects_default_landing_page(self):
         preferences = UserPreference.objects.get(user=self.user)
