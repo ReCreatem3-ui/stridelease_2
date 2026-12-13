@@ -137,8 +137,38 @@ def dashboard(request):
         "chart_labels": chart_labels,
         "chart_values": chart_values,
         "today": today,
+        "show_onboarding_prompt": not preferences.onboarding_completed,
     }
     return render(request, "dashboard.html", context)
+
+
+@login_required
+def onboarding(request):
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    if request.method == "POST":
+        preferences.onboarding_completed = True
+        preferences.save(update_fields=["onboarding_completed", "updated_at"])
+        messages.success(request, "Setup guide marked as complete. You can reopen it from Settings anytime.")
+        return redirect("dashboard")
+
+    steps = [
+        {"title": "Add a property", "description": "Create the building or property you manage.", "url": reverse("records", args=["properties"]), "count": Property.objects.filter(owner=request.user).count(), "complete": Property.objects.filter(owner=request.user).exists(), "action": "Add property"},
+        {"title": "Register rental units", "description": "Add units and set their rent and availability.", "url": reverse("portfolio"), "count": Unit.objects.filter(property__owner=request.user).count(), "complete": Unit.objects.filter(property__owner=request.user).exists(), "action": "Manage units"},
+        {"title": "Add tenants", "description": "Keep tenant names and contact details in one place.", "url": reverse("records", args=["tenants"]), "count": Tenant.objects.filter(owner=request.user).count(), "complete": Tenant.objects.filter(owner=request.user).exists(), "action": "Add tenant"},
+        {"title": "Create leases", "description": "Connect a tenant to a unit and record the lease dates and rent.", "url": reverse("records", args=["leases"]), "count": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).count(), "complete": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).exists(), "action": "Add lease"},
+        {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).count(), "complete": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).exists(), "action": "Open cash flow"},
+        {"title": "Manage maintenance", "description": "Log repair requests and update their status as work progresses.", "url": reverse("maintenance"), "count": MaintenanceRequest.objects.filter(unit__property__owner=request.user).count(), "complete": MaintenanceRequest.objects.filter(unit__property__owner=request.user).exists(), "action": "Open maintenance"},
+        {"title": "Review notifications and preferences", "description": "Choose the alerts and default settings that suit your workflow.", "url": reverse("settings"), "count": None, "complete": False, "action": "Review settings"},
+    ]
+    completed_steps = sum(1 for step in steps if step["complete"])
+    return render(request, "onboarding.html", {
+        "active_page": "onboarding",
+        "steps": steps,
+        "completed_steps": completed_steps,
+        "total_steps": len(steps),
+        "progress_percent": round(completed_steps * 100 / len(steps)),
+        "onboarding_completed": preferences.onboarding_completed,
+    })
 
 
 @login_required
