@@ -17,7 +17,8 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit, UserPreference
+from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, RenewalNotice, Tenant, Unit, UserPreference
+from .permissions import accessible_properties, can_change_property
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -29,15 +30,13 @@ RECORD_CONFIG = {
 
 
 def owned_records(kind, user):
+    properties = accessible_properties(user)
     models = {
         "properties": Property.objects.filter(owner=user),
-        "units": Unit.objects.filter(property__owner=user),
-        "tenants": Tenant.objects.filter(owner=user),
-        "leases": Lease.objects.filter(unit__property__owner=user, tenant__owner=user),
-        "payments": Payment.objects.filter(
-            lease__unit__property__owner=user,
-            lease__tenant__owner=user,
-        ),
+        "units": Unit.objects.filter(property__in=properties),
+        "tenants": Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=properties)).distinct(),
+        "leases": Lease.objects.filter(unit__property__in=properties),
+        "payments": Payment.objects.filter(lease__unit__property__in=properties),
     }
     return models[kind]
 
@@ -68,8 +67,8 @@ def dashboard(request):
     active_leases = Lease.objects.filter(
         status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
         end_date__gte=today,
-        unit__property__owner=request.user,
-        tenant__owner=request.user,
+        unit__property__in=accessible_properties(request.user),
+        
     )
     expiry_tree = LeaseExpiryTree()
     for lease in active_leases.select_related("unit__property", "tenant"):
@@ -85,16 +84,16 @@ def dashboard(request):
         payment_date__year=today.year,
         payment_date__month=today.month,
         status=Payment.Status.PAID,
-        lease__unit__property__owner=request.user,
-        lease__tenant__owner=request.user,
+        lease__unit__property__in=accessible_properties(request.user),
+        lease__
     )
     monthly_collected = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     monthly_expected = active_leases.aggregate(total=Sum("monthly_rent"))["total"] or Decimal("0.00")
-    unit_count = Unit.objects.filter(property__owner=request.user).count()
+    unit_count = Unit.objects.filter(property__in=accessible_properties(request.user)).count()
     occupied_count = active_leases.values("unit_id").distinct().count()
     recent_payments = list(
         Payment.objects.select_related("lease__tenant", "lease__unit__property")
-        .filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user)
+        .filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user)
         .order_by("payment_date", "created_at")[:8]
     )
     payment_history = PaymentHistory()
@@ -104,8 +103,8 @@ def dashboard(request):
     renewal_queue = RenewalQueue()
     for notice in RenewalNotice.objects.filter(
         sent_at__isnull=True,
-        lease__unit__property__owner=request.user,
-        lease__tenant__owner=request.user,
+        lease__unit__property__in=accessible_properties(request.user),
+        lease__
     ).select_related("lease__tenant"):
         renewal_queue.enqueue(notice)
 
@@ -119,8 +118,8 @@ def dashboard(request):
             payment_date__gte=first_day,
             payment_date__lt=next_month,
             status=Payment.Status.PAID,
-            lease__unit__property__owner=request.user,
-            lease__tenant__owner=request.user,
+            lease__unit__property__in=accessible_properties(request.user),
+            lease__
         ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         chart_labels.append(first_day.strftime("%b"))
         chart_values.append(float(total))
@@ -163,7 +162,7 @@ def documents(request):
         messages.success(request, "Document uploaded.")
         return redirect("documents")
 
-    items = Document.objects.filter(property__owner=request.user).select_related("property", "uploaded_by")
+    items = Document.objects.filter(property__in=accessible_properties(request.user)).select_related("property", "uploaded_by")
     return render(request, "documents.html", {
         "active_page": "documents",
         "documents": items[:100],
@@ -174,7 +173,7 @@ def documents(request):
 @login_required
 def download_document(request, document_id):
     document = get_object_or_404(
-        Document.objects.filter(property__owner=request.user),
+        Document.objects.filter(property__in=accessible_properties(request.user)),
         pk=document_id,
     )
     try:
@@ -217,11 +216,11 @@ def onboarding(request):
 
     steps = [
         {"title": "Add a property", "description": "Create the building or property you manage.", "url": reverse("records", args=["properties"]), "count": Property.objects.filter(owner=request.user).count(), "complete": Property.objects.filter(owner=request.user).exists(), "action": "Add property"},
-        {"title": "Register rental units", "description": "Add units and set their rent and availability.", "url": reverse("portfolio"), "count": Unit.objects.filter(property__owner=request.user).count(), "complete": Unit.objects.filter(property__owner=request.user).exists(), "action": "Manage units"},
+        {"title": "Register rental units", "description": "Add units and set their rent and availability.", "url": reverse("portfolio"), "count": Unit.objects.filter(property__in=accessible_properties(request.user)).count(), "complete": Unit.objects.filter(property__in=accessible_properties(request.user)).exists(), "action": "Manage units"},
         {"title": "Add tenants", "description": "Keep tenant names and contact details in one place.", "url": reverse("records", args=["tenants"]), "count": Tenant.objects.filter(owner=request.user).count(), "complete": Tenant.objects.filter(owner=request.user).exists(), "action": "Add tenant"},
-        {"title": "Create leases", "description": "Connect a tenant to a unit and record the lease dates and rent.", "url": reverse("records", args=["leases"]), "count": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).count(), "complete": Lease.objects.filter(unit__property__owner=request.user, tenant__owner=request.user).exists(), "action": "Add lease"},
-        {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).count(), "complete": Payment.objects.filter(lease__unit__property__owner=request.user, lease__tenant__owner=request.user).exists(), "action": "Open cash flow"},
-        {"title": "Manage maintenance", "description": "Log repair requests and update their status as work progresses.", "url": reverse("maintenance"), "count": MaintenanceRequest.objects.filter(unit__property__owner=request.user).count(), "complete": MaintenanceRequest.objects.filter(unit__property__owner=request.user).exists(), "action": "Open maintenance"},
+        {"title": "Create leases", "description": "Connect a tenant to a unit and record the lease dates and rent.", "url": reverse("records", args=["leases"]), "count": Lease.objects.filter(unit__property__in=accessible_properties(request.user), tenant__owner=request.user).count(), "complete": Lease.objects.filter(unit__property__in=accessible_properties(request.user), tenant__owner=request.user).exists(), "action": "Add lease"},
+        {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user).count(), "complete": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user).exists(), "action": "Open cash flow"},
+        {"title": "Manage maintenance", "description": "Log repair requests and update their status as work progresses.", "url": reverse("maintenance"), "count": MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)).count(), "complete": MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)).exists(), "action": "Open maintenance"},
     ]
     completed_steps = sum(1 for step in steps if step["complete"])
     return render(request, "onboarding.html", {
@@ -369,7 +368,7 @@ def _build_notifications(user):
     alerts = []
 
     expiring_leases = Lease.objects.filter(
-        unit__property__owner=user, tenant__owner=user,
+        unit__property__in=accessible_properties(user), 
         status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
         end_date__gte=today, end_date__lte=lease_cutoff,
     ).select_related("tenant", "unit__property")
@@ -384,7 +383,7 @@ def _build_notifications(user):
         })
 
     payment_base = Payment.objects.filter(
-        lease__unit__property__owner=user, lease__tenant__owner=user,
+        lease__unit__property__in=accessible_properties(user), lease__
     ).select_related("lease__tenant", "lease__unit__property")
     overdue_payments = payment_base.filter(
         Q(status=Payment.Status.OVERDUE)
@@ -426,7 +425,7 @@ def _build_notifications(user):
 
     if preferences.vacancy_alerts:
         vacant_units = Unit.objects.filter(
-            property__owner=user, status=Unit.Status.VACANT,
+            property__in=accessible_properties(user), status=Unit.Status.VACANT,
         ).select_related("property")
         for unit in vacant_units[:10]:
             alerts.append({
@@ -437,7 +436,7 @@ def _build_notifications(user):
                 "date": today.isoformat(),
             })
 
-    renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__owner=user, lease__tenant__owner=user).select_related("lease__tenant", "lease__unit__property")
+    renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__in=accessible_properties(user), lease__tenant__owner=user).select_related("lease__tenant", "lease__unit__property")
     for notice in renewal_notices[:10]:
         alerts.append({
             "id": f"renewal:{notice.pk}", "type": "renewal",
@@ -447,7 +446,7 @@ def _build_notifications(user):
             "date": notice.queued_at.date().isoformat(),
         })
 
-    maintenance_items = MaintenanceRequest.objects.filter(unit__property__owner=user, status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS]).select_related("unit__property")
+    maintenance_items = MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(user), status__in=[MaintenanceRequest.Status.OPEN, MaintenanceRequest.Status.IN_PROGRESS]).select_related("unit__property")
     for item in maintenance_items[:10]:
         alerts.append({
             "id": f"maintenance:{item.pk}", "type": "maintenance",
@@ -533,7 +532,7 @@ def portfolio(request):
         messages.success(request, "Unit added to your portfolio.")
         return redirect("portfolio")
 
-    all_units = Unit.objects.filter(property__owner=request.user).select_related("property")
+    all_units = Unit.objects.filter(property__in=accessible_properties(request.user)).select_related("property")
     selected_property_id = request.GET.get("property_id", "")
     if selected_property_id.isdigit():
         all_units = all_units.filter(property_id=int(selected_property_id))
@@ -574,7 +573,7 @@ def update_maintenance_status(request, request_id):
     if request.method != "POST":
         return redirect("maintenance")
     item = get_object_or_404(
-        MaintenanceRequest.objects.filter(unit__property__owner=request.user),
+        MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)),
         pk=request_id,
     )
     new_status = request.POST.get("status", "")
@@ -703,10 +702,10 @@ def cash_flow(request):
                 return redirect("cash_flow")
 
     owned_payments = Payment.objects.filter(
-        lease__unit__property__owner=request.user,
-        lease__tenant__owner=request.user,
+        lease__unit__property__in=accessible_properties(request.user),
+        lease__
     ).select_related("lease__unit__property", "lease__tenant")
-    owned_expenses = Expense.objects.filter(property__owner=request.user).select_related("property", "unit")
+    owned_expenses = Expense.objects.filter(property__in=accessible_properties(request.user)).select_related("property", "unit")
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
     payment_view = request.GET.get("view", preferences.default_payment_view)
     if payment_view == UserPreference.PaymentView.PREVIOUS:
@@ -779,7 +778,7 @@ def maintenance(request):
         return redirect("maintenance")
 
     owned = MaintenanceRequest.objects.filter(
-        unit__property__owner=request.user
+        unit__property__in=accessible_properties(request.user)
     ).select_related("unit__property")
     status_filter = request.GET.get("status", "all").upper()
     status_values = {
