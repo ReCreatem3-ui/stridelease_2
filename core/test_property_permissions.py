@@ -76,3 +76,20 @@ class PropertyRolePermissionTests(TestCase):
         response = self.client.get(reverse("teams"))
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context["selected_property"])
+
+    def test_owner_can_edit_and_delete_owned_property(self):
+        response = self.client.get(reverse("records", args=["properties"]))
+        self.assertEqual(response.status_code, 200)
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("edit_record", args=["properties", self.property.pk]), {
+            "name": "Renamed Plaza",
+            "address": "2 Shared Road",
+        })
+        self.assertRedirects(response, reverse("records", args=["properties"]))
+        self.property.refresh_from_db()
+        self.assertEqual(self.property.name, "Renamed Plaza")
+
+        empty_property = Property.objects.create(owner=self.owner, name="Empty Plaza", address="3 Shared Road")
+        response = self.client.post(reverse("delete_record", args=["properties", empty_property.pk]))
+        self.assertRedirects(response, reverse("records", args=["properties"]))
+        self.assertFalse(Property.objects.filter(pk=empty_property.pk).exists())
