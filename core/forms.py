@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from django import forms
+from django.db.models import Q
 
 from .models import Document, Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
 from .permissions import accessible_properties
@@ -17,7 +18,7 @@ class StyledModelForm(forms.ModelForm):
             if "unit" in self.fields:
                 self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user))
             if "tenant" in self.fields:
-                self.fields["tenant"].queryset = Tenant.objects.filter(owner=user)
+                self.fields["tenant"].queryset = Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=accessible_properties(user))).distinct()
             if "lease" in self.fields:
                 self.fields["lease"].queryset = Lease.objects.filter(unit__property__in=accessible_properties(user))
 
