@@ -245,3 +245,80 @@ class NotificationReadState(models.Model):
 
     def __str__(self):
         return f"{self.user_id}: {self.notification_key}"
+
+
+class UserPreference(models.Model):
+    class Theme(models.TextChoices):
+        SYSTEM = "system", "System default"
+        LIGHT = "light", "Light"
+        DARK = "dark", "Dark"
+
+    class Currency(models.TextChoices):
+        PHP = "PHP", "Philippine Peso (₱)"
+        USD = "USD", "US Dollar ($)"
+        EUR = "EUR", "Euro (€)"
+
+    class DateFormat(models.TextChoices):
+        MDY = "MM/DD/YYYY", "MM/DD/YYYY"
+        DMY = "DD/MM/YYYY", "DD/MM/YYYY"
+        ISO = "YYYY-MM-DD", "YYYY-MM-DD"
+
+    class TimeFormat(models.TextChoices):
+        H12 = "12h", "12-hour"
+        H24 = "24h", "24-hour"
+
+    class Density(models.TextChoices):
+        COMFORTABLE = "comfortable", "Comfortable"
+        COMPACT = "compact", "Compact"
+
+    class LandingPage(models.TextChoices):
+        DASHBOARD = "dashboard", "Dashboard"
+        PORTFOLIO = "portfolio", "Portfolio"
+        CASH_FLOW = "cash_flow", "Cash Flow"
+        MAINTENANCE = "maintenance", "Maintenance"
+
+    class PortfolioFilter(models.TextChoices):
+        ALL = "all", "All units"
+        ACTIVE = "active", "Occupied"
+        VACANT = "vacant", "Vacant"
+        EXPIRING = "expiring", "Expiring"
+
+    class PaymentView(models.TextChoices):
+        CURRENT = "current_month", "Current month"
+        PREVIOUS = "previous_month", "Previous month"
+        ALL = "all", "All records"
+
+    class LeaseDuration(models.TextChoices):
+        SIX = "6", "6 months"
+        TWELVE = "12", "12 months"
+        TWENTY_FOUR = "24", "24 months"
+
+    class MaintenancePriority(models.TextChoices):
+        LOW = "LOW", "Low"
+        NORMAL = "NORMAL", "Normal"
+        URGENT = "URGENT", "Urgent"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="preferences")
+    theme = models.CharField(max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
+    currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.PHP)
+    date_format = models.CharField(max_length=10, choices=DateFormat.choices, default=DateFormat.MDY)
+    time_format = models.CharField(max_length=3, choices=TimeFormat.choices, default=TimeFormat.H12)
+    language = models.CharField(max_length=2, choices=[("en", "English"), ("fil", "Filipino")], default="en")
+    dashboard_density = models.CharField(max_length=12, choices=Density.choices, default=Density.COMFORTABLE)
+    default_landing_page = models.CharField(max_length=12, choices=LandingPage.choices, default=LandingPage.DASHBOARD)
+    default_portfolio_filter = models.CharField(max_length=10, choices=PortfolioFilter.choices, default=PortfolioFilter.ALL)
+    default_payment_view = models.CharField(max_length=16, choices=PaymentView.choices, default=PaymentView.CURRENT)
+    default_lease_duration = models.CharField(max_length=2, choices=LeaseDuration.choices, default=LeaseDuration.TWELVE)
+    default_maintenance_priority = models.CharField(max_length=10, choices=MaintenancePriority.choices, default=MaintenancePriority.NORMAL)
+    lease_expiry_alerts = models.BooleanField(default=True)
+    overdue_rent_alerts = models.BooleanField(default=True)
+    payment_received_alerts = models.BooleanField(default=False)
+    maintenance_updates = models.BooleanField(default=True)
+    vacancy_alerts = models.BooleanField(default=False)
+    in_app_notifications = models.BooleanField(default=True)
+    reminder_lease_days = models.PositiveSmallIntegerField(default=30)
+    reminder_rent_days = models.PositiveSmallIntegerField(default=3)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Preferences for {self.user}"
