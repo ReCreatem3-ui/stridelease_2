@@ -269,14 +269,16 @@ def queue_renewal(request, lease_id):
 
 
 def _build_notifications(user):
+    preferences, _created = UserPreference.objects.get_or_create(user=user)
     today = timezone.localdate()
-    cutoff = today + timedelta(days=90)
+    lease_cutoff = today + timedelta(days=preferences.reminder_lease_days)
+    rent_cutoff = today + timedelta(days=preferences.reminder_rent_days)
     alerts = []
 
     expiring_leases = Lease.objects.filter(
         unit__property__owner=user, tenant__owner=user,
         status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
-        end_date__gte=today, end_date__lte=cutoff,
+        end_date__gte=today, end_date__lte=lease_cutoff,
     ).select_related("tenant", "unit__property")
     for lease in expiring_leases:
         days_left = (lease.end_date - today).days
@@ -288,9 +290,13 @@ def _build_notifications(user):
             "date": lease.end_date.isoformat(),
         })
 
-    overdue_payments = Payment.objects.filter(
+    payment_base = Payment.objects.filter(
         lease__unit__property__owner=user, lease__tenant__owner=user,
-    ).filter(Q(status=Payment.Status.OVERDUE) | Q(status=Payment.Status.PENDING, payment_date__lt=today)).select_related("lease__tenant", "lease__unit__property")
+    ).select_related("lease__tenant", "lease__unit__property")
+    overdue_payments = payment_base.filter(
+        Q(status=Payment.Status.OVERDUE)
+        | Q(status=Payment.Status.PENDING, payment_date__lt=today)
+    )
     for payment in overdue_payments[:10]:
         alerts.append({
             "id": f"payment:{payment.pk}", "type": "payment",
@@ -299,6 +305,44 @@ def _build_notifications(user):
             "url": reverse("records", kwargs={"kind": "payments"}),
             "date": payment.payment_date.isoformat(),
         })
+
+    upcoming_payments = payment_base.filter(
+        status=Payment.Status.PENDING, payment_date__gte=today, payment_date__lte=rent_cutoff,
+    )
+    for payment in upcoming_payments[:10]:
+        alerts.append({
+            "id": f"rent-due:{payment.pk}", "type": "payment",
+            "title": f"Rent due soon: {payment.lease.tenant.company_name}",
+            "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
+            "url": reverse("records", kwargs={"kind": "payments"}),
+            "date": payment.payment_date.isoformat(),
+        })
+
+    if preferences.payment_received_alerts:
+        received_payments = payment_base.filter(
+            status=Payment.Status.PAID, payment_date__gte=today - timedelta(days=7), payment_date__lte=today,
+        )
+        for payment in received_payments[:10]:
+            alerts.append({
+                "id": f"payment-received:{payment.pk}", "type": "payment_received",
+                "title": f"Payment received: {payment.lease.tenant.company_name}",
+                "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
+                "url": reverse("records", kwargs={"kind": "payments"}),
+                "date": payment.payment_date.isoformat(),
+            })
+
+    if preferences.vacancy_alerts:
+        vacant_units = Unit.objects.filter(
+            property__owner=user, status=Unit.Status.VACANT,
+        ).select_related("property")
+        for unit in vacant_units[:10]:
+            alerts.append({
+                "id": f"vacancy:{unit.pk}", "type": "vacancy",
+                "title": f"Vacant unit: {unit.unit_number}",
+                "message": f"{unit.property.name} · Unit is available for occupancy",
+                "url": reverse("portfolio") + "?status=vacant",
+                "date": today.isoformat(),
+            })
 
     renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__owner=user, lease__tenant__owner=user).select_related("lease__tenant", "lease__unit__property")
     for notice in renewal_notices[:10]:
@@ -334,6 +378,10 @@ def notifications(request):
         alerts = [item for item in alerts if item["type"] != "payment"]
     if not preferences.maintenance_updates:
         alerts = [item for item in alerts if item["type"] != "maintenance"]
+    if not preferences.payment_received_alerts:
+        alerts = [item for item in alerts if item["type"] != "payment_received"]
+    if not preferences.vacancy_alerts:
+        alerts = [item for item in alerts if item["type"] != "vacancy"]
     read_keys = set(NotificationReadState.objects.filter(user=request.user, notification_key__in=[item["id"] for item in alerts]).values_list("notification_key", flat=True))
     for alert in alerts:
         alert["is_read"] = alert["id"] in read_keys
