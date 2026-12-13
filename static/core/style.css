@@ -540,13 +540,20 @@ textarea.form-input { min-height: 75px; resize: vertical; }
     line-height: 1;
   }
   .mobile-brand {
+    position: absolute;
+    left: 50%;
     display: block;
-    margin-right: auto;
-    margin-left: 15px;
+    max-width: calc(100% - 120px);
+    margin: 0;
+    overflow: hidden;
     color: #fff;
     font-family: Manrope, sans-serif;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 700;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translateX(-50%);
   }
   .breadcrumbs { display: none; }
   .topbar { justify-content: flex-start; }
@@ -1717,3 +1724,12 @@ body[data-theme="dark"] .document-copy strong{color:#edf2f9}
 body[data-theme="dark"] .document-copy span,body[data-theme="dark"] .document-copy small,body[data-theme="dark"] .audit-disclaimer{color:#b1bfd1}
 body[data-theme="dark"] .document-row{border-color:#34465e}
 @media(max-width:650px){.document-upload-form{grid-template-columns:1fr}.document-row{align-items:flex-start;flex-wrap:wrap}.document-row .text-link{margin-left:56px}.audit-filter-form{align-items:stretch;flex-direction:column}.audit-filter-form label{min-width:0}}
+
+
+/* Final mobile reference alignment: centered screen title. */
+@media (max-width: 760px) {
+  .mobile-brand { left: 50%; }
+  .topbar { position: sticky; }
+  .menu-toggle { position: relative; z-index: 1; flex: 0 0 28px; }
+  .topbar-right { position: relative; z-index: 1; }
+}
