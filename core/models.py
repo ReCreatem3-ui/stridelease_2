@@ -146,6 +146,21 @@ class ActionLog(models.Model):
         ordering = ["-created_at"]
 
 
+class Document(models.Model):
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="documents")
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    file = models.FileField(upload_to="private_documents/%Y/%m/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return self.title
+
+
 class MaintenanceRequest(models.Model):
     class Priority(models.TextChoices):
         URGENT = "URGENT", "Urgent"
