@@ -1,4 +1,18 @@
 (() => {
+  const timeDisplay = document.querySelector("[data-time-format]");
+  if (timeDisplay) {
+    const updateClock = () => {
+      const use24Hour = timeDisplay.dataset.timeFormat === "24h";
+      timeDisplay.textContent = new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: !use24Hour,
+      }).format(new Date());
+    };
+    updateClock();
+    window.setInterval(updateClock, 30000);
+  }
+
   const themeBody = document.body;
   const themePreference = themeBody?.dataset.themePreference || "system";
   const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
