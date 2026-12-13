@@ -65,7 +65,7 @@
     <div class="workspace-label drawer-admin-label">ADMIN</div>
     <nav class="main-nav drawer-admin-nav" aria-label="Administration">
       {% if user.is_staff %}<a class="nav-link" href="/admin/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3 8-8 11-5-3-8-6-8-11V5z"/></svg><span>Admin Console</span></a>{% else %}<span class="nav-link nav-link-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3 8-8 11-5-3-8-6-8-11V5z"/></svg><span>Admin Console</span></span>{% endif %}
-      <a class="nav-link {% if active_page == "teams" %}active{% endif %}" href="{% url "teams" %}"><span>Teams &amp; roles</span></a></span>
+      <a class="nav-link {% if active_page == 'teams' %}active{% endif %}" href="{% url 'teams' %}"><span>Teams &amp; roles</span></a>
       <a class="nav-link {% if active_page == 'portfolio' or active_page == 'properties' %}active{% endif %}" href="{% url 'portfolio' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01"/></svg><span>Properties</span></a>
       <a class="nav-link {% if active_page == 'audit_log' %}active{% endif %}" href="{% url 'audit_log' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Audit Log</span></a>
     </nav>
