@@ -150,6 +150,8 @@ def documents(request):
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
+        if not can_change_property(request.user, form.cleaned_data["property"], "create"):
+            return HttpResponse("Your role does not permit uploads to this property.", status=403)
         document = form.save(commit=False)
         document.uploaded_by = request.user
         document.save()
@@ -575,6 +577,8 @@ def update_maintenance_status(request, request_id):
         MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)),
         pk=request_id,
     )
+    if not can_change_property(request.user, item.unit.property, "edit"):
+        return HttpResponse("Your role does not permit changing maintenance status.", status=403)
     new_status = request.POST.get("status", "")
     valid_statuses = {value for value, _label in MaintenanceRequest.Status.choices}
     if new_status not in valid_statuses:
@@ -755,6 +759,8 @@ def maintenance(request):
         user=request.user,
     )
     if request.method == "POST" and form.is_valid():
+        if not can_change_property(request.user, form.cleaned_data["unit"].property, "create"):
+            return HttpResponse("Your role does not permit creating maintenance requests.", status=403)
         item = form.save()
         photo = form.cleaned_data.get("photo")
         if photo:
