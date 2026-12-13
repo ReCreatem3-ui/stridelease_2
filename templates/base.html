@@ -25,7 +25,7 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand desktop-drawer-brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
-      <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22.5 13.2 14l5.2 5.2L27 9.5M18.5 9.5H27V18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5.5 22.5a12.5 12.5 0 1 1 21-8.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="m7.5 22 7.2-7.1 4.1 4.1L27 9.8m-7.4 0H27v7.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.2 14.2c.2-3.7 2.8-6.7 7.3-8.2-.5 4.1-2.8 7.1-7.3 8.2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
       <span class="brand-name">stride<span>lease</span></span>
     </a>
     <div class="mobile-drawer-header">
@@ -78,7 +78,7 @@
   <main class="main-area">
     <header class="topbar">
       <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
-      <a class="mobile-brand" href="{% url 'dashboard' %}">Stridelease</a>
+      <a class="mobile-brand" href="{% url 'dashboard' %}">{% block mobile_title %}Stridelease{% endblock %}</a>
       <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
       <div class="topbar-right">
         <button class="install-app-button" type="button" data-install-app hidden>Install app</button>
