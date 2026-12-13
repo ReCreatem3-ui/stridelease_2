@@ -61,7 +61,7 @@ class DashboardTests(TestCase):
             unit=self.unit,
             tenant=self.tenant,
             start_date=date.today() - timedelta(days=365),
-            end_date=date.today() + timedelta(days=34),
+            end_date=date.today() + timedelta(days=20),
             monthly_rent=Decimal("2500.00"),
         )
 
