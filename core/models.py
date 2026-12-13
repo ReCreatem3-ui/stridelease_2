@@ -303,7 +303,7 @@ class UserPreference(models.Model):
     currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.PHP)
     date_format = models.CharField(max_length=10, choices=DateFormat.choices, default=DateFormat.MDY)
     time_format = models.CharField(max_length=3, choices=TimeFormat.choices, default=TimeFormat.H12)
-    language = models.CharField(max_length=2, choices=[("en", "English"), ("fil", "Filipino")], default="en")
+    language = models.CharField(max_length=3, choices=[("en", "English"), ("fil", "Filipino")], default="en")
     dashboard_density = models.CharField(max_length=12, choices=Density.choices, default=Density.COMFORTABLE)
     default_landing_page = models.CharField(max_length=12, choices=LandingPage.choices, default=LandingPage.DASHBOARD)
     default_portfolio_filter = models.CharField(max_length=10, choices=PortfolioFilter.choices, default=PortfolioFilter.ALL)
