@@ -7,6 +7,9 @@ from . import views
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("onboarding/", views.onboarding, name="onboarding"),
+    path("documents/", views.documents, name="documents"),
+    path("documents/<int:document_id>/download/", views.download_document, name="download_document"),
+    path("audit-log/", views.audit_log, name="audit_log"),
     path("portfolio/", views.portfolio, name="portfolio"),
     path("cash-flow/", views.cash_flow, name="cash_flow"),
     path("maintenance/", views.maintenance, name="maintenance"),
