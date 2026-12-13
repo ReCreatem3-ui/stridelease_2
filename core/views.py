@@ -318,7 +318,14 @@ def _build_notifications(user):
 
 @login_required
 def notifications(request):
-    alerts = _build_notifications(request.user)
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    alerts = _build_notifications(request.user) if preferences.in_app_notifications else []
+    if not preferences.lease_expiry_alerts:
+        alerts = [item for item in alerts if item["type"] != "lease"]
+    if not preferences.overdue_rent_alerts:
+        alerts = [item for item in alerts if item["type"] != "payment"]
+    if not preferences.maintenance_updates:
+        alerts = [item for item in alerts if item["type"] != "maintenance"]
     read_keys = set(NotificationReadState.objects.filter(user=request.user, notification_key__in=[item["id"] for item in alerts]).values_list("notification_key", flat=True))
     for alert in alerts:
         alert["is_read"] = alert["id"] in read_keys
@@ -465,6 +472,7 @@ def settings(request):
             "default_payment_view": UserPreference.PaymentView,
             "default_lease_duration": UserPreference.LeaseDuration,
             "default_maintenance_priority": UserPreference.MaintenancePriority,
+            "dashboard_density": UserPreference.Density,
         }
         boolean_fields = (
             "lease_expiry_alerts", "overdue_rent_alerts", "payment_received_alerts",
