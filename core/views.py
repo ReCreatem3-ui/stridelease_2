@@ -402,7 +402,7 @@ def _build_notifications(user):
         })
 
     payment_base = Payment.objects.filter(
-        lease__unit__property__in=accessible_properties(user), lease__
+        lease__unit__property__in=accessible_properties(user)
     ).select_related("lease__tenant", "lease__unit__property")
     overdue_payments = payment_base.filter(
         Q(status=Payment.Status.OVERDUE)
