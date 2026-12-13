@@ -23,7 +23,7 @@ class DemoAccountCommandTests(TestCase):
         self.assertEqual(Lease.objects.filter(unit__property__owner=demo).count(), 7)
         self.assertEqual(Payment.objects.filter(lease__unit__property__owner=demo).count(), 7)
         self.assertEqual(Expense.objects.filter(property__owner=demo).count(), 3)
-        self.assertEqual(MaintenanceRequest.objects.filter(unit__property__owner=demo).count(), 4)
+        self.assertEqual(MaintenanceRequest.objects.filter(unit__property__owner=demo).count(), 6)
 
         today = timezone.localdate()
         recent_dates = set(
