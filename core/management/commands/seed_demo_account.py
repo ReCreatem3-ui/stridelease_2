@@ -214,7 +214,7 @@ class Command(BaseCommand):
 
         # Ensure a single visible renewal reminder for the lease nearing expiry.
         RenewalNotice.objects.get_or_create(
-            lease=leases["301"],
+            lease=leases["203"],
             sent_at__isnull=True,
             defaults={
                 "action_type": "renewal_reminder",
@@ -246,5 +246,5 @@ class Command(BaseCommand):
         self.stdout.write("Username: stridelease-demo")
         self.stdout.write("Email: demo@stridelease.local")
         self.stdout.write("Password: the value supplied through STRIDELEASE_DEMO_PASSWORD / --password")
-        self.stdout.write("Sample property: Cedar Grove Residences (5 units, 4 tenants, 4 leases)")
+        self.stdout.write("Sample property: Cedar Grove Residences (12 units, 11 tenants, 7 leases)")
         self.stdout.write("Activity: rent payments and expenses across the last 3 days; maintenance requests and history.")
