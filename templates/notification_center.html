@@ -15,7 +15,7 @@
 <section class="notification-page-list" aria-label="Notifications">
   {% for alert in alerts %}
   <a class="notification-page-card notification-page-{{ alert.type }}" href="{{ alert.url }}" data-alert-id="{{ alert.id }}" data-read-url="{% url 'mark_notification_read' %}">
-    <span class="notification-page-icon">{% if alert.type == "lease" %}▤{% elif alert.type == "payment" %}!{% elif alert.type == "maintenance" %}⚒{% else %}↻{% endif %}</span>
+    <span class="notification-page-icon">{% if alert.type == "lease" %}▤{% elif alert.type == "payment" or alert.type == "payment_received" %}${% elif alert.type == "vacancy" %}⌂{% elif alert.type == "maintenance" %}⚒{% else %}↻{% endif %}</span>
     <span class="notification-page-copy">
       <strong>{{ alert.title }}</strong>
       <small>{{ alert.message }}</small>
