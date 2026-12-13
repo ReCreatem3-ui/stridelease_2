@@ -84,7 +84,6 @@ def dashboard(request):
         payment_date__month=today.month,
         status=Payment.Status.PAID,
         lease__unit__property__in=accessible_properties(request.user),
-        lease__
     )
     monthly_collected = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     monthly_expected = active_leases.aggregate(total=Sum("monthly_rent"))["total"] or Decimal("0.00")
@@ -92,7 +91,7 @@ def dashboard(request):
     occupied_count = active_leases.values("unit_id").distinct().count()
     recent_payments = list(
         Payment.objects.select_related("lease__tenant", "lease__unit__property")
-        .filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user)
+        .filter(lease__unit__property__in=accessible_properties(request.user))
         .order_by("payment_date", "created_at")[:8]
     )
     payment_history = PaymentHistory()
@@ -103,7 +102,6 @@ def dashboard(request):
     for notice in RenewalNotice.objects.filter(
         sent_at__isnull=True,
         lease__unit__property__in=accessible_properties(request.user),
-        lease__
     ).select_related("lease__tenant"):
         renewal_queue.enqueue(notice)
 
@@ -118,8 +116,7 @@ def dashboard(request):
             payment_date__lt=next_month,
             status=Payment.Status.PAID,
             lease__unit__property__in=accessible_properties(request.user),
-            lease__
-        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+            ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         chart_labels.append(first_day.strftime("%b"))
         chart_values.append(float(total))
 
@@ -220,7 +217,7 @@ def onboarding(request):
         {"title": "Register rental units", "description": "Add units and set their rent and availability.", "url": reverse("portfolio"), "count": Unit.objects.filter(property__in=accessible_properties(request.user)).count(), "complete": Unit.objects.filter(property__in=accessible_properties(request.user)).exists(), "action": "Manage units"},
         {"title": "Add tenants", "description": "Keep tenant names and contact details in one place.", "url": reverse("records", args=["tenants"]), "count": Tenant.objects.filter(owner=request.user).count(), "complete": Tenant.objects.filter(owner=request.user).exists(), "action": "Add tenant"},
         {"title": "Create leases", "description": "Connect a tenant to a unit and record the lease dates and rent.", "url": reverse("records", args=["leases"]), "count": Lease.objects.filter(unit__property__in=accessible_properties(request.user), tenant__owner=request.user).count(), "complete": Lease.objects.filter(unit__property__in=accessible_properties(request.user), tenant__owner=request.user).exists(), "action": "Add lease"},
-        {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user).count(), "complete": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user), lease__tenant__owner=request.user).exists(), "action": "Open cash flow"},
+        {"title": "Record payments", "description": "Track rent payments and review your cash flow.", "url": reverse("cash_flow"), "count": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user)).count(), "complete": Payment.objects.filter(lease__unit__property__in=accessible_properties(request.user)).exists(), "action": "Open cash flow"},
         {"title": "Manage maintenance", "description": "Log repair requests and update their status as work progresses.", "url": reverse("maintenance"), "count": MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)).count(), "complete": MaintenanceRequest.objects.filter(unit__property__in=accessible_properties(request.user)).exists(), "action": "Open maintenance"},
     ]
     completed_steps = sum(1 for step in steps if step["complete"])
@@ -458,7 +455,7 @@ def _build_notifications(user):
                 "date": today.isoformat(),
             })
 
-    renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__in=accessible_properties(user), lease__tenant__owner=user).select_related("lease__tenant", "lease__unit__property")
+    renewal_notices = RenewalNotice.objects.filter(sent_at__isnull=True, lease__unit__property__in=accessible_properties(user)).select_related("lease__tenant", "lease__unit__property")
     for notice in renewal_notices[:10]:
         alerts.append({
             "id": f"renewal:{notice.pk}", "type": "renewal",
@@ -733,7 +730,6 @@ def cash_flow(request):
 
     owned_payments = Payment.objects.filter(
         lease__unit__property__in=accessible_properties(request.user),
-        lease__
     ).select_related("lease__unit__property", "lease__tenant")
     owned_expenses = Expense.objects.filter(property__in=accessible_properties(request.user)).select_related("property", "unit")
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
