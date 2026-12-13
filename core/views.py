@@ -16,7 +16,7 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, RenewalNotice, Tenant, Unit, UserPreference
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -453,8 +453,63 @@ def update_maintenance_status(request, request_id):
 
 @login_required
 def settings(request):
+    preferences, _created = UserPreference.objects.get_or_create(user=request.user)
+    if request.method == "POST":
+        choice_fields = {
+            "theme": UserPreference.Theme,
+            "currency": UserPreference.Currency,
+            "date_format": UserPreference.DateFormat,
+            "time_format": UserPreference.TimeFormat,
+            "default_landing_page": UserPreference.LandingPage,
+            "default_portfolio_filter": UserPreference.PortfolioFilter,
+            "default_payment_view": UserPreference.PaymentView,
+            "default_lease_duration": UserPreference.LeaseDuration,
+            "default_maintenance_priority": UserPreference.MaintenancePriority,
+        }
+        boolean_fields = (
+            "lease_expiry_alerts", "overdue_rent_alerts", "payment_received_alerts",
+            "maintenance_updates", "vacancy_alerts", "in_app_notifications",
+        )
+        updates = {}
+        errors = []
+        for field, choices in choice_fields.items():
+            value = request.POST.get(field, "")
+            allowed = {choice for choice, _label in choices.choices}
+            if value not in allowed:
+                errors.append(f"Choose a valid option for {field.replace('_', ' ')}.")
+            else:
+                updates[field] = value
+        language = request.POST.get("language", "")
+        if language not in {"en", "fil"}:
+            errors.append("Choose a valid language.")
+        else:
+            updates["language"] = language
+        for field in boolean_fields:
+            updates[field] = request.POST.get(field) == "on"
+        for field, default, maximum in (("reminder_lease_days", 30, 90), ("reminder_rent_days", 3, 30)):
+            raw_value = request.POST.get(field, str(default))
+            try:
+                value = int(raw_value)
+                if not 0 <= value <= maximum:
+                    raise ValueError
+                updates[field] = value
+            except (TypeError, ValueError):
+                errors.append(f"{field.replace('_', ' ').capitalize()} must be between 0 and {maximum} days.")
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+        else:
+            for field, value in updates.items():
+                setattr(preferences, field, value)
+            preferences.save()
+            messages.success(request, "Your preferences have been saved to your account.")
+            return redirect("settings")
     return render(request, "settings.html", {
         "active_page": "settings",
+        "preferences": preferences,
+        "landing_page_choices": UserPreference.LandingPage.choices,
+        "portfolio_filter_choices": UserPreference.PortfolioFilter.choices,
+        "payment_view_choices": UserPreference.PaymentView.choices,
     })
 
 
