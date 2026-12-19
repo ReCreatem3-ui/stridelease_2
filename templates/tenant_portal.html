@@ -1,0 +1,43 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10182d"><title>Tenant Portal · StrideLease</title>
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  <style>
+    body{margin:0;background:#f4f6fa;color:#172033;font-family:Inter,system-ui,sans-serif}
+    .tenant-shell{max-width:900px;margin:auto;padding:24px 18px 60px}
+    .tenant-top{display:flex;justify-content:space-between;align-items:center;background:#10182d;color:white;padding:18px 20px;border-radius:16px;margin-bottom:22px}
+    .tenant-top strong{letter-spacing:.08em}.tenant-top form{margin:0}.tenant-top button{background:transparent;border:1px solid #8290a8;color:white;border-radius:9px;padding:8px 12px}
+    .tenant-welcome{margin:20px 0}.tenant-welcome h1{margin:0 0 5px;font-size:25px}.tenant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+    .tenant-card{background:white;border:1px solid #e2e7ef;border-radius:14px;padding:18px;margin-bottom:14px}.tenant-card h2{font-size:16px;margin:0 0 13px}.tenant-muted{color:#697589;font-size:13px}.tenant-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}.tenant-line:last-child{border:0}
+    .tenant-form input,.tenant-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd3df;border-radius:9px;padding:11px;margin:6px 0 12px;font:inherit}.tenant-form button{background:#18243a;color:white;border:0;border-radius:9px;padding:12px 16px;font:inherit}
+    .tenant-message{padding:11px 14px;border-radius:9px;background:#eaf1ff;margin:10px 0}
+    @media(max-width:520px){.tenant-shell{padding:14px 12px 40px}.tenant-top{border-radius:12px}.tenant-line{font-size:13px}}
+  </style>
+</head>
+<body>
+<main class="tenant-shell">
+  <header class="tenant-top"><strong>STRIDELEASE · TENANT</strong><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form></header>
+  {% if messages %}{% for message in messages %}<div class="tenant-message">{{ message }}</div>{% endfor %}{% endif %}
+  <section class="tenant-welcome"><p class="tenant-muted">TENANT PORTAL</p><h1>Welcome, {{ tenant.contact_name|default:tenant.company_name }}</h1><p class="tenant-muted">Your rental information and service updates in one place.</p></section>
+  <div class="tenant-grid">
+    <section class="tenant-card"><h2>My Rental</h2>
+      {% if active_lease %}<div class="tenant-line"><span>Property</span><strong>{{ active_lease.unit.property.name }}</strong></div><div class="tenant-line"><span>Unit</span><strong>{{ active_lease.unit.unit_number }}</strong></div><div class="tenant-line"><span>Monthly rent</span><strong>{{ active_lease.monthly_rent }}</strong></div><div class="tenant-line"><span>Lease ends</span><strong>{{ active_lease.end_date|date:"M j, Y" }}</strong></div>
+      {% else %}<p class="tenant-muted">No active lease is currently linked to your account.</p>{% endif %}
+    </section>
+    <section class="tenant-card"><h2>Contact Details</h2><div class="tenant-line"><span>Name</span><strong>{{ tenant.contact_name|default:"—" }}</strong></div><div class="tenant-line"><span>Email</span><strong>{{ tenant.email|default:request.user.email }}</strong></div><div class="tenant-line"><span>Phone</span><strong>{{ tenant.phone|default:"—" }}</strong></div></section>
+  </div>
+  <section class="tenant-card"><h2>Payment History</h2>
+    {% for payment in payments %}<div class="tenant-line"><span>{{ payment.payment_date|date:"M j, Y" }} · {{ payment.get_status_display }}</span><strong>{{ payment.amount }}</strong></div>{% empty %}<p class="tenant-muted">No payments have been recorded yet.</p>{% endfor %}
+  </section>
+  <section class="tenant-card"><h2>Maintenance Requests</h2>
+    {% for item in maintenance_requests %}<div class="tenant-line"><span>{{ item.issue }}<br><small class="tenant-muted">{{ item.created_at|date:"M j, Y" }} · {{ item.unit.property.name }} / {{ item.unit.unit_number }}</small></span><strong>{{ item.get_status_display }}</strong></div>{% empty %}<p class="tenant-muted">You have no maintenance requests.</p>{% endfor %}
+  </section>
+  <section class="tenant-card"><h2>Submit a Maintenance Request</h2>
+    {% if active_lease %}<form class="tenant-form" method="post">{% csrf_token %}<label for="tenant-issue">What's the issue?</label><input id="tenant-issue" name="issue" maxlength="160" required placeholder="e.g. Leaking kitchen faucet"><label for="tenant-details">Additional details</label><textarea id="tenant-details" name="details" rows="3" placeholder="Describe the problem (optional)"></textarea><button type="submit">Submit request</button></form>
+    {% else %}<p class="tenant-muted">An active lease is required to submit a request.</p>{% endif %}
+  </section>
+</main>
+</body></html>
