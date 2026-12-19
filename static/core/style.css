@@ -1169,7 +1169,7 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 }
 .login-role-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0;
   min-width: 0;
   min-height: 39px;
