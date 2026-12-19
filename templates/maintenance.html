@@ -6,7 +6,7 @@
 {% block content %}
 <div class="reference-page-heading">
   <div><h1>Maintenance Request</h1><p>{{ items.0.unit.property.name|default:'Property service' }} · Property service</p></div>
-  <span class="reference-logo">SL</span>
+  <span class="reference-logo">{% include "includes/stridelease_mark.html" %}</span>
 </div>
 <nav class="maintenance-tabs" aria-label="Maintenance request status">
   <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'maintenance' %}">All {{ counts.all }}</a>

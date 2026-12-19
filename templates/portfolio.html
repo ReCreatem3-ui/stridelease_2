@@ -5,7 +5,7 @@
 {% block content %}
 <div class="portfolio-reference-heading">
   <div><h1>Units</h1><p>{% if properties_count %}{{ properties_count }} properties{% else %}Your property portfolio{% endif %}</p></div>
-  <span class="portfolio-reference-logo">SL</span>
+  <span class="portfolio-reference-logo">{% include "includes/stridelease_mark.html" %}</span>
 </div>
 <nav class="portfolio-status-filters" aria-label="Filter units">
   <a class="filter-active {% if status_filter == 'active' %}selected{% endif %}" href="{% url 'portfolio' %}?status=active{% if selected_property_id %}&amp;property_id={{ selected_property_id }}{% endif %}">Active</a>

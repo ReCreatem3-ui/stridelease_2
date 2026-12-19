@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
-from django.conf import settings
+from django.conf import settings as django_settings
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
@@ -530,7 +530,7 @@ def notification_center(request):
 
 
 def service_worker(request):
-    worker_path = Path(settings.BASE_DIR) / "static" / "pwa" / "service-worker.js"
+    worker_path = Path(django_settings.BASE_DIR) / "static" / "pwa" / "service-worker.js"
     response = HttpResponse(worker_path.read_text(encoding="utf-8"), content_type="application/javascript")
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-cache"

@@ -410,7 +410,8 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   text-align: center;
   transform: translateX(-50%);
 }
-.login-emblem { width: 68px; height: 68px; margin-bottom: 2px; }
+.login-emblem { display: block; width: 68px; height: 68px; margin-bottom: 2px; }
+.login-emblem .stridelease-mark { display: block; width: 100%; height: 100%; }
 .login-brand-lockup strong {
   font-family: Manrope, sans-serif;
   font-size: 15px;
@@ -981,6 +982,9 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   display:grid; width:34px; height:34px; place-items:center;
   border:2px solid #269b88; border-radius:50%; color:#17223a; font-size:8px; font-weight:800;
 }
+.reference-logo .stridelease-mark,
+.portfolio-reference-logo .stridelease-mark,
+.notification-brand-mark .stridelease-mark { width:24px; height:24px; }
 .notification-page-list { display:grid; gap:12px; }
 .notification-page-card {
   display:flex; min-height:55px; align-items:center; gap:10px;
@@ -1113,14 +1117,14 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   background: #10182d;
 }
 .login-brand-lockup {
-  top: 17.7%;
+  top: 17%;
   width: 180px;
   gap: 0;
 }
 .login-emblem {
   display: block;
-  width: 68px;
-  height: 68px;
+  width: 60px;
+  height: 60px;
   margin: 0 0 -3px;
 }
 .login-brand-lockup strong {
@@ -1259,7 +1263,7 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 }
 .login-form .login-submit:hover { background: #293750; }
 .login-card .signup-prompt {
-  margin: 56px 0 0;
+  margin: 60px 0 0;
   color: #64748b;
   font-size: 9px;
   text-align: center;
@@ -1271,11 +1275,11 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 }
 @media (max-width: 760px) {
   .login-page { min-height: 100svh; }
-  .login-brand-lockup { top: 17.7%; }
+  .login-brand-lockup { top: 17%; }
   .login-card {
     width: 100%;
     max-width: none;
-    padding: 32px 17px calc(54px + env(safe-area-inset-bottom));
+    padding: 37px 17px calc(54px + env(safe-area-inset-bottom));
     border-radius: 28px 28px 0 0;
   }
 }
@@ -1290,6 +1294,28 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 
 .password-reset-card { align-self:flex-end; margin-bottom:0; }
 .password-reset-card .login-submit { width:100%; }
+
+@media (min-width: 761px) {
+  .login-page {
+    min-height: 100svh;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    padding: 40px 24px;
+  }
+  .login-brand-lockup {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+  .login-card {
+    width: min(100%, 420px);
+    padding: 32px;
+    border-radius: 24px;
+  }
+  .login-card .signup-prompt { margin-top: 28px; }
+}
 
 
 /* Cash-flow expense ledger actions */
@@ -1664,6 +1690,12 @@ body[data-theme="dark"] .login-card .signup-prompt a,
 body[data-theme="dark"] .login-forgot { color:#8bb8ff; }
 body[data-theme="dark"] .login-password-wrap .password-visibility { color:#b1bfd1; }
 body[data-theme="dark"] .login-error { color:#ffb0b0; background:#512c33; }
+body[data-theme="dark"] .reference-logo,
+body[data-theme="dark"] .portfolio-reference-logo,
+body[data-theme="dark"] .notification-brand-mark {
+  color:#eaf1ff;
+  border-color:#269b88;
+}
 body[data-theme="dark"] .drawer-scrim { background:#050b14c7; }
 
 
