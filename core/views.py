@@ -5,6 +5,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.conf import settings as django_settings
@@ -17,7 +18,7 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, RenewalNotice, Tenant, Unit, UserPreference
+from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference
 from .permissions import accessible_properties, can_change_property
 
 RECORD_CONFIG = {
@@ -42,7 +43,7 @@ def owned_records(kind, user):
 
 def sign_up(request):
     if request.user.is_authenticated:
-        return redirect("dashboard")
+        return redirect("tenant_portal" if hasattr(request.user, "tenant_account") else "dashboard")
     form = SignUpForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
@@ -54,6 +55,8 @@ def sign_up(request):
 
 @login_required
 def dashboard(request):
+    if hasattr(request.user, "tenant_account"):
+        return redirect("tenant_portal")
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
     landing_routes = {
         UserPreference.LandingPage.PORTFOLIO: "portfolio",
@@ -827,4 +830,69 @@ def maintenance(request):
         "counts": counts,
         "status_filter": status_filter.lower(),
         "form": form,
+    })
+
+
+class StrideLeaseLoginView(LoginView):
+    def get_success_url(self):
+        if self.request.POST.get("role") == "tenant":
+            return reverse("tenant_portal")
+        return super().get_success_url()
+
+
+@login_required
+def link_tenant_account(request, tenant_id):
+    if request.method != "POST":
+        return redirect("records", kind="tenants")
+    tenant = get_object_or_404(Tenant, pk=tenant_id, owner=request.user)
+    email = request.POST.get("email", "").strip().lower()
+    if not email or email != (tenant.email or "").strip().lower():
+        messages.error(request, "The account email must exactly match the email saved on this tenant record.")
+        return redirect("records", kind="tenants")
+    from django.contrib.auth import get_user_model
+    account_user = get_user_model().objects.filter(email__iexact=email).first()
+    if not account_user:
+        messages.error(request, "No StrideLease account uses that email yet. Ask the tenant to create a standard account first.")
+        return redirect("records", kind="tenants")
+    if account_user.is_staff or account_user.is_superuser or hasattr(account_user, "tenant_account"):
+        messages.error(request, "That account cannot be linked as a tenant.")
+        return redirect("records", kind="tenants")
+    if TenantAccount.objects.filter(tenant=tenant).exclude(user=account_user).exists():
+        messages.error(request, "This tenant is already linked to a different account.")
+        return redirect("records", kind="tenants")
+    if TenantAccount.objects.filter(user=account_user).exclude(tenant=tenant).exists():
+        messages.error(request, "That account is already linked to another tenant.")
+        return redirect("records", kind="tenants")
+    TenantAccount.objects.update_or_create(tenant=tenant, defaults={"user": account_user})
+    ActionLog.objects.create(user=request.user, action_type="tenant.portal_linked", payload_snapshot={"tenant_id": tenant.pk, "account_id": account_user.pk})
+    messages.success(request, f"Tenant portal access linked for {tenant.company_name}.")
+    return redirect("records", kind="tenants")
+
+
+@login_required
+def tenant_portal(request):
+    account = getattr(request.user, "tenant_account", None)
+    if account is None:
+        return redirect("dashboard")
+    tenant = account.tenant
+    leases = Lease.objects.filter(tenant=tenant).select_related("unit__property").order_by("-start_date")
+    active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
+    payments = Payment.objects.filter(lease__tenant=tenant).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
+    maintenance_requests = MaintenanceRequest.objects.filter(unit__leases__tenant=tenant).select_related("unit__property").distinct().order_by("-created_at")[:30]
+    if request.method == "POST":
+        issue = request.POST.get("issue", "").strip()
+        details = request.POST.get("details", "").strip()
+        if not active_lease:
+            messages.error(request, "You need an active lease to submit a maintenance request.")
+        elif not issue or len(issue) > 160:
+            messages.error(request, "Enter an issue (up to 160 characters).")
+        else:
+            item = MaintenanceRequest.objects.create(unit=active_lease.unit, issue=issue, details=details, priority=MaintenanceRequest.Priority.NORMAL)
+            MaintenanceHistory.objects.create(request=item, changed_by=request.user, from_status="", to_status=MaintenanceRequest.Status.OPEN, note="Submitted by tenant")
+            ActionLog.objects.create(user=request.user, action_type="tenant.maintenance_submitted", payload_snapshot={"request_id": item.pk, "tenant_id": tenant.pk})
+            messages.success(request, "Your maintenance request has been submitted.")
+            return redirect("tenant_portal")
+    return render(request, "tenant_portal.html", {
+        "tenant": tenant, "leases": leases, "active_lease": active_lease,
+        "payments": payments, "maintenance_requests": maintenance_requests,
     })
