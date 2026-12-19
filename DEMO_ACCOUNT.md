@@ -34,11 +34,12 @@ control or expose a writable demo account on a public production deployment.
 ## Included sample data
 
 - Cedar Grove Residences with twelve units across occupied, expiring, and vacant statuses.
-- Eleven sample tenants and seven leases, including one approaching expiry.
+- Seven sample tenants and eleven leases across the twelve units, including two approaching expiry.
 - Rent-payment activity spanning today and the previous two days, plus a pending
   payment.
 - Three recent operating expenses.
 - Six open, in-progress, and completed maintenance requests, with maintenance history.
+- One recent payment record for each leased unit, including a pending and overdue payment.
 - A sample renewal reminder and account notification preferences.
 
 The current maintenance model does not have a dedicated scheduled-date field.
