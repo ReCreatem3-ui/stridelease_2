@@ -76,11 +76,20 @@ def dashboard(request):
     for lease in active_leases.select_related("unit__property", "tenant"):
         expiry_tree.insert(lease.end_date, lease)
     expiring = []
+    expiring_60_count = 0
     for lease in expiry_tree.in_order():
         days_until = (lease.end_date - today).days
-        if 0 <= days_until <= 90:
-            lease.days_until = days_until
-            expiring.append(lease)
+        lease.days_until = days_until
+        lease.urgency = "urgent" if days_until <= 30 else "soon" if days_until <= 60 else "ok"
+        if days_until <= 60:
+            expiring_60_count += 1
+        expiring.append(lease)
+
+    overdue_total = Payment.objects.filter(
+        Q(status=Payment.Status.OVERDUE)
+        | Q(status=Payment.Status.PENDING, payment_date__lt=today),
+        lease__unit__property__in=accessible_properties(request.user),
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
 
     month_payments = Payment.objects.filter(
         payment_date__year=today.year,
@@ -131,6 +140,8 @@ def dashboard(request):
         "occupied_count": occupied_count,
         "unit_count": unit_count,
         "expiring_leases": expiring[:5],
+        "expiring_60_count": expiring_60_count,
+        "overdue_total": overdue_total,
         "recent_payments": list(payment_history.newest_first())[:5],
         "renewal_queue": list(renewal_queue),
         "chart_labels": chart_labels,
@@ -580,8 +591,16 @@ def portfolio(request):
         "overdue": all_units.filter(status=Unit.Status.OVERDUE).count(),
         "vacant": all_units.filter(status=Unit.Status.VACANT).count(),
     }
+    visible_properties = accessible_properties(request.user)
+    if selected_property_id:
+        selected_property_name = visible_properties.filter(pk=int(selected_property_id)).values_list("name", flat=True).first()
+    elif visible_properties.count() == 1:
+        selected_property_name = visible_properties.values_list("name", flat=True).first()
+    else:
+        selected_property_name = None
     return render(request, "portfolio.html", {
         "active_page": "portfolio",
+        "selected_property_name": selected_property_name,
         "units": units,
         "counts": counts,
         "status_filter": status_filter,

@@ -175,6 +175,18 @@
       notificationList.append(state);
     };
 
+    const updateNotificationBadge = (count) => {
+      const indicator = notificationButton.querySelector("[data-notification-count]");
+      if (!indicator) return;
+      indicator.textContent = count > 9 ? "9+" : String(count);
+      indicator.hidden = count === 0;
+    };
+    // Show the unread count on the bell as soon as the page loads.
+    fetch(notificationButton.dataset.notificationsUrl, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (data) updateNotificationBadge(data.alert_count); })
+      .catch(() => {});
+
     const loadNotifications = async () => {
       showNotificationState("Loading notifications…");
       try {
@@ -184,8 +196,7 @@
         });
         if (!response.ok) throw new Error(`Notification request failed (${response.status}).`);
         const data = await response.json();
-        const indicator = notificationButton.querySelector(".notification-indicator");
-        if (indicator) indicator.hidden = data.alert_count === 0;
+        updateNotificationBadge(data.alert_count);
         if (!data.notifications.length) {
           showNotificationState("You’re all caught up.");
           return;
@@ -311,3 +322,12 @@
     ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>`).join("")}`;
   labelsTarget.innerHTML = labels.map((label) => `<span>${label}</span>`).join("");
 })();
+
+// Maintenance sheet: show the chosen photo's file name on the "Add photo" button.
+document.querySelectorAll("input[type=file][name=photo]").forEach((input) => {
+  const label = input.closest(".field-group")?.querySelector("[data-photo-label]");
+  if (!label) return;
+  input.addEventListener("change", () => {
+    label.textContent = input.files && input.files[0] ? input.files[0].name : "Add photo";
+  });
+});

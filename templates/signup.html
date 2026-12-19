@@ -3,7 +3,7 @@
 {% block auth_content %}
 <main class="login-page">
   <section class="login-card signup-card">
-    <a class="brand login-brand" href="{% url 'login' %}"><span class="brand-mark">{% include "includes/stridelease_mark.html" %}</span><span class="brand-name">stride<span>lease</span></span></a>
+    <a class="brand login-brand" href="{% url 'login' %}" aria-label="StrideLease, back to log in">{% include "includes/brand_lockup.html" %}</a>
     <p class="eyebrow">GET STARTED</p><h1>Create your account</h1><p class="login-subtitle">Set up your workspace to manage your portfolio.</p>
     <form method="post" class="record-form login-form">{% csrf_token %}
       {% if form.non_field_errors %}<div class="login-error">{{ form.non_field_errors }}</div>{% endif %}

@@ -5,8 +5,8 @@
 {% block breadcrumb %}Maintenance{% endblock %}
 {% block content %}
 <div class="reference-page-heading">
-  <div><h1>Maintenance Request</h1><p>{{ items.0.unit.property.name|default:'Property service' }} · Property service</p></div>
-  <span class="reference-logo">{% include "includes/stridelease_mark.html" %}</span>
+  <div><h1>Maintenance Request</h1><p>{{ items.0.unit.property.name|default:'Property service' }}</p></div>
+  {% include "includes/brand_lockup.html" %}
 </div>
 <nav class="maintenance-tabs" aria-label="Maintenance request status">
   <a class="{% if status_filter == 'all' %}selected{% endif %}" href="{% url 'maintenance' %}">All {{ counts.all }}</a>
@@ -16,13 +16,15 @@
 </nav>
 <section class="maintenance-list">
   {% for item in items %}
-  <article class="maintenance-card priority-{{ item.priority|lower }}">
+  <article class="maintenance-card priority-{{ item.priority|lower }} status-{{ item.status|lower }}">
     <div class="maintenance-copy">
       <strong>{{ item.issue }}</strong>
-      <span>Unit {{ item.unit.unit_number }} · {{ item.unit.property.name }} · {{ item.get_priority_display }} · {{ item.created_at|preference_date:user.preferences.date_format }}</span>
+      <span>Unit {{ item.unit.unit_number }} · {{ item.get_priority_display }}</span>
+      <span>{% if item.status == "DONE" and item.history.all.0 %}Completed {{ item.history.all.0.created_at|preference_date:user.preferences.date_format }}{% else %}Reported {{ item.created_at|preference_date:user.preferences.date_format }}{% endif %}</span>
     </div>
     <span class="maintenance-status status-{{ item.status|lower }}">{{ item.get_status_display }}</span>
     {% if item.details %}<p>{{ item.details }}</p>{% endif %}
+    <details class="maintenance-update"><summary>Update status</summary>
     <form method="post" action="{% url 'update_maintenance_status' item.pk %}" class="maintenance-status-actions">
       {% csrf_token %}
       <input type="text" name="history_note" maxlength="2000" placeholder="Add an update note (optional)" aria-label="Maintenance update note">
@@ -37,6 +39,7 @@
         <button type="submit" class="maintenance-status-action">Reopen</button>
       {% endif %}
     </form>
+    </details>
   </article>
   {% empty %}
   <p class="maintenance-empty">No maintenance requests in this view.</p>
@@ -50,9 +53,9 @@
     <form method="post" enctype="multipart/form-data" class="maintenance-form">{% csrf_token %}
       <div class="field-group"><label for="{{ form.issue.id_for_label }}">Issue</label>{{ form.issue }}{% for error in form.issue.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
       <div class="field-group"><label for="{{ form.unit.id_for_label }}">Unit</label>{{ form.unit }}{% for error in form.unit.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
-      <div class="field-group"><label for="{{ form.priority.id_for_label }}">Priority</label><div class="maintenance-priorities">{{ form.priority }}</div></div>
+      <div class="field-group"><label>Priority</label><div class="maintenance-priorities" role="radiogroup" aria-label="Priority">{% for radio in form.priority %}<label class="prio-option prio-{{ radio.data.value|lower }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div></div>
       <div class="field-group"><label for="{{ form.details.id_for_label }}">Details</label>{{ form.details }}</div>
-      <div class="field-group"><label for="{{ form.photo.id_for_label }}">Attach a photo (optional)</label>{{ form.photo }}{% for error in form.photo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small>JPG or PNG, maximum 5 MB.</small></div>
+      <div class="field-group"><label class="photo-drop" for="{{ form.photo.id_for_label }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/></svg><span data-photo-label>Add photo</span></label>{{ form.photo }}{% for error in form.photo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}<small class="photo-hint">JPG or PNG, maximum 5 MB.</small></div>
       <button class="maintenance-submit" type="submit">Submit Request</button>
       <button class="maintenance-cancel" type="button" data-close-maintenance>Cancel</button>
     </form>

@@ -25,3 +25,17 @@ def money(value, currency="PHP"):
     formatted = number_format(abs(amount), decimal_pos=2, use_l10n=True, force_grouping=True)
     sign = "-" if amount < 0 else ""
     return f"{sign}{symbol}{formatted}"
+
+
+@register.filter
+def money0(value, currency="PHP"):
+    """Like ``money`` but drops the cents when the amount is a whole number (display only)."""
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return ""
+    symbol = currency_symbol(currency)
+    places = 0 if amount == amount.to_integral_value() else 2
+    formatted = number_format(abs(amount), decimal_pos=places, use_l10n=True, force_grouping=True)
+    sign = "-" if amount < 0 else ""
+    return f"{sign}{symbol}{formatted}"

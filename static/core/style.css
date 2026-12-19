@@ -1765,3 +1765,152 @@ body[data-theme="dark"] .document-row{border-color:#34465e}
   .menu-toggle { position: relative; z-index: 1; flex: 0 0 28px; }
   .topbar-right { position: relative; z-index: 1; }
 }
+
+/* ==========================================================================
+   Figma alignment pass (mobile exports in /LEase). Kept in one block so it can
+   be reviewed or removed as a unit; selectors are scoped to beat earlier rules.
+   ========================================================================== */
+/* Brand artwork: colour art on light surfaces, white art on dark ones (see includes/brand_*.html). */
+.brand-logo { display:block; flex:0 0 auto; width:54px; }
+.brand-logo img { display:block; width:100%; height:auto; }
+.brand-logo .logo-dark { display:none; }
+body[data-theme="dark"] .brand-logo .logo-light { display:none; }
+body[data-theme="dark"] .brand-logo .logo-dark { display:block; }
+.sidebar .brand-logo .logo-light { display:none; }
+.sidebar .brand-logo .logo-dark { display:block; }
+.sidebar .brand-mark-img { width:42px; }
+.page-heading .brand-logo { display:none; }
+.login-brand-lockup .login-logo { display:block; width:112px; height:auto; margin:0 auto; }
+.login-brand.brand { justify-content:center; }
+.login-brand .brand-lockup { width:128px; margin:0 auto; }
+
+.notification-button .notification-indicator {
+  position:absolute; top:-2px; right:-4px; width:auto; min-width:15px; height:15px; padding:0 3px;
+  border:0; border-radius:8px; color:#fff; background:#d92d2d;
+  font:700 9px/15px "DM Sans",sans-serif; font-style:normal; text-align:center;
+}
+.notification-button .notification-indicator[hidden] { display:none; }
+.nav-badge {
+  min-width:16px; height:16px; margin-left:auto; padding:0 4px; border-radius:8px;
+  color:#fff; background:#e57373; font:700 9px/16px "DM Sans",sans-serif;
+  font-style:normal; text-align:center;
+}
+.expiration-date .days-pill { font-size:12px; font-weight:600; color:#718096; }
+.expiration-list .urgency-urgent .expiration-date .days-pill { color:#b94343; background:#f8dada; }
+.expiration-list .urgency-soon .expiration-date .days-pill { color:#9a6509; background:#ffe5b6; }
+.expiration-list .urgency-ok .expiration-date .days-pill { color:#188448; background:#c9f0d0; }
+.expiration-list .expiration-item .expiration-date .days-pill { padding:3px 9px; border-radius:12px; }
+
+.maintenance-update { grid-column:1 / -1; }
+.maintenance-update summary {
+  width:max-content; color:#2f6fe0; font-size:9px; font-weight:600; cursor:pointer; list-style:none;
+}
+.maintenance-update summary::-webkit-details-marker { display:none; }
+.maintenance-update[open] summary { margin-bottom:2px; }
+.maintenance-form .maintenance-priorities {
+  display:grid; grid-template-columns:repeat(3,1fr); padding:3px; border-radius:9px; background:#cbd0d7;
+}
+.maintenance-form .prio-option {
+  position:relative; display:flex; min-height:33px; align-items:center; justify-content:center; gap:6px;
+  border-radius:7px; color:#52627b; font-size:12px; cursor:pointer;
+}
+.maintenance-form .prio-option::before { width:5px; height:5px; border-radius:50%; background:var(--dot); content:""; }
+.maintenance-form .prio-urgent { --dot:#d32f2f; }
+.maintenance-form .prio-normal { --dot:#f0a21a; }
+.maintenance-form .prio-low { --dot:#2fb45a; }
+.maintenance-form .prio-option input {
+  position:absolute; width:1px; min-height:0; height:1px; padding:0; border:0; opacity:0;
+}
+.maintenance-form .prio-option:has(input:checked) { color:#111827; background:#fff; box-shadow:0 1px 2px #17233a20; }
+.maintenance-form .prio-option:has(input:focus-visible) { outline:2px solid #3b82f6; outline-offset:2px; }
+.maintenance-form .photo-drop {
+  display:flex; min-height:34px; align-items:center; justify-content:center; gap:7px;
+  border:1px dashed #8394b0; border-radius:9px; color:#627590; font-size:12px; cursor:pointer;
+}
+.maintenance-form .photo-drop svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+.maintenance-form .photo-drop:has(+ input:focus-visible) { outline:2px solid #3b82f6; outline-offset:2px; }
+.maintenance-form input[type="file"].form-input {
+  position:absolute; width:1px; min-height:0; height:1px; padding:0; border:0; opacity:0; pointer-events:none;
+}
+.maintenance-form .photo-hint { color:#8a97ab; font-size:9px; }
+
+.notification-page-list { grid-template-columns:minmax(0,1fr); }
+.notification-page-card { min-width:0; }
+.notification-screen-header svg {
+  width:22px; height:22px; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;
+}
+.notification-page-copy .notification-time { letter-spacing:.3px; }
+
+.login-role-option { min-height:33px; }
+
+@media (max-width:760px) {
+  .topbar-time { display:none; }
+  .page-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .page-heading .brand-logo { display:block; }
+
+  .metric-card { display:flex; flex-direction:column; justify-content:center; min-height:82px; padding:12px 14px; }
+  .metric-top { order:2; }
+  .metric-value { order:1; margin:0; font-family:Manrope,sans-serif; font-size:21px; font-weight:800; line-height:1.15; }
+  .metric-value small { font-size:15px; }
+  .metric-label {
+    display:flex; align-items:center; gap:5px; margin-top:3px;
+    color:#52627b; font-size:10px; font-weight:500;
+  }
+  .metric-label::before { width:6px; height:6px; flex:0 0 6px; border-radius:50%; background:var(--dot,#8a97ab); content:""; }
+  .metric-foot { display:none; }
+  .metric-collected { --dot:#2fb45a; }
+  .metric-overdue { --dot:#d92d2d; }
+  .metric-occupancy { --dot:#3b82f6; }
+  .metric-expiring { --dot:#f0a21a; }
+
+  .expiration-list .expiration-item.urgency-urgent { border-left-color:#c82027; }
+  .expiration-list .expiration-item.urgency-soon { border-left-color:#f0a21a; }
+  .expiration-list .expiration-item.urgency-ok { border-left-color:#2fbf5a; }
+  .expiration-list .expiration-item .expiration-date .days-pill { padding:4px 9px; font-size:8px; }
+  .expiring-panel .text-link { color:#2a62d9; font-size:12px; text-decoration:underline; }
+
+  .reference-page-heading .brand-logo,
+  .portfolio-reference-heading .brand-logo,
+  .notification-page-heading .brand-logo { width:52px; }
+  .login-brand .brand-logo .logo-light { display:none; }
+  .login-brand .brand-logo .logo-dark { display:block; }
+  .login-brand { bottom:calc(100% + 36px); }
+  .maintenance-card { align-items:start; }
+  .maintenance-copy span { font-size:8px; }
+}
+
+/* Maintenance cards follow the Figma colour logic: Done = green, In progress = blue, Open = by priority. */
+.maintenance-card.status-done { border-left-color:#2fb45a; }
+.maintenance-card.status-in_progress { border-left-color:#3984e8; }
+.maintenance-card.priority-normal .maintenance-status.status-open { color:#9a6509; background:#ffe3ad; }
+.maintenance-card.priority-low .maintenance-status.status-open { color:#2565b7; background:#dceaff; }
+
+/* Dark-theme coverage for the Figma alignment layer, plus sign-up logo placement. */
+.signup-card .login-brand { position:static; transform:none; bottom:auto; left:auto; margin:0 auto 14px; }
+.signup-card .login-brand .brand-logo .logo-light { display:block; }
+.signup-card .login-brand .brand-logo .logo-dark { display:none; }
+body[data-theme="dark"] .signup-card .login-brand .brand-logo .logo-light { display:none; }
+body[data-theme="dark"] .signup-card .login-brand .brand-logo .logo-dark { display:block; }
+
+body[data-theme="dark"] .maintenance-form .maintenance-priorities { background:#0f1a2d; }
+body[data-theme="dark"] .maintenance-form .prio-option { color:#9fb0c9; }
+body[data-theme="dark"] .maintenance-form .prio-option:has(input:checked) { color:#fff; background:#2a3b57; box-shadow:none; }
+body[data-theme="dark"] .maintenance-form .photo-drop { border-color:#52668a; color:#9fb0c9; }
+body[data-theme="dark"] .maintenance-card.priority-normal .maintenance-status.status-open { color:#fbbf24; background:#4a3511; }
+body[data-theme="dark"] .maintenance-card.priority-low .maintenance-status.status-open { color:#93c5fd; background:#1e3a5f; }
+body[data-theme="dark"] .maintenance-update summary { color:#7fb0ff; }
+body[data-theme="dark"] .settings-reference-profile strong { color:#edf2f9; }
+body[data-theme="dark"] .settings-reference-profile small { color:#9fb0c9; }
+body[data-theme="dark"] .login-submit { color:#fff; background:#3b82f6; }
+
+@media (max-width:760px) {
+  body[data-theme="dark"] .expiring-panel { background:transparent; border:0; box-shadow:none; }
+  /* Unit status keeps its colour in dark mode so Active / Expiring / Overdue / Vacant stay distinguishable. */
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-occupied { border-bottom-color:#2fb45a; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-expiring { border-bottom-color:#f0a21a; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-overdue { border-bottom-color:#d92d2d; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-occupied .unit-status-pill { color:#86efac; background:#14412a; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-expiring .unit-status-pill { color:#fcd34d; background:#4a3511; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-overdue .unit-status-pill { color:#fca5a5; background:#4c1d1d; }
+  body[data-theme="dark"] .portfolio-unit-card.unit-card-vacant .unit-status-pill { color:#cbd5e1; background:#334155; }
+}

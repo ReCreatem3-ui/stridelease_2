@@ -88,6 +88,11 @@ class PaymentForm(StyledModelForm):
         fields = ["lease", "payment_date", "amount", "status", "notes"]
         widgets = {"payment_date": forms.DateInput(attrs={"type": "date"})}
 
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, user=user, **kwargs)
+        self.fields["lease"].queryset = self.fields["lease"].queryset.select_related("unit__property", "tenant")
+        self.fields["lease"].label_from_instance = lambda lease: f"Unit {lease.unit.unit_number} · {lease.unit.property.name} · {lease.tenant.company_name}"
+
 
 
 class MaintenanceRequestForm(StyledModelForm):
@@ -102,12 +107,13 @@ class MaintenanceRequestForm(StyledModelForm):
     class Meta:
         model = MaintenanceRequest
         fields = ["issue", "unit", "priority", "details"]
-        widgets = {"details": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"details": forms.Textarea(attrs={"rows": 3}), "priority": forms.RadioSelect()}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
         if user is not None:
-            self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user))
+            self.fields["unit"].queryset = Unit.objects.filter(property__in=accessible_properties(user)).select_related("property")
+            self.fields["unit"].label_from_instance = lambda unit: f"Unit {unit.unit_number} · {unit.property.name}"
             from .models import UserPreference
             preferences, _created = UserPreference.objects.get_or_create(user=user)
             self.fields["priority"].initial = preferences.default_maintenance_priority

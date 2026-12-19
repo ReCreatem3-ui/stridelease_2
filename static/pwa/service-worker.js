@@ -1,10 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "stridelease-static-v3";
+const CACHE_NAME = "stridelease-static-v4";
 const STATIC_ASSETS = [
   "/static/core/style.css",
   "/static/core/app.js",
-  "/static/pwa/icon.svg"
+  "/static/pwa/icon-192.png",
+  "/static/core/brand/logo-lockup-sm-color.png",
+  "/static/core/brand/logo-lockup-sm-white.png"
 ];
 
 self.addEventListener("install", (event) => {
