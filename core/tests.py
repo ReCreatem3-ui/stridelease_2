@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, Unit, UserPreference
+from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
 
 
 class DataStructureTests(TestCase):
@@ -357,6 +357,73 @@ class LoginFlowTests(TestCase):
         )
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), admin.pk)
+
+
+class TenantPortalTests(TestCase):
+    def setUp(self):
+        self.manager = get_user_model().objects.create_user(
+            username="portal-manager", email="manager@portal.test", password="safe-test-password"
+        )
+        self.tenant_user = get_user_model().objects.create_user(
+            username="portal-tenant", email="tenant@portal.test", password="safe-test-password"
+        )
+        self.property = Property.objects.create(owner=self.manager, name="Tenant House", address="1 Portal Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="2B", sq_ft=700)
+        self.tenant = Tenant.objects.create(
+            owner=self.manager, company_name="Portal Tenant", contact_name="Taylor Tenant",
+            email="tenant@portal.test"
+        )
+        self.lease = Lease.objects.create(
+            unit=self.unit, tenant=self.tenant, start_date=date.today()-timedelta(days=10),
+            end_date=date.today()+timedelta(days=300), monthly_rent=Decimal("1200.00")
+        )
+        TenantAccount.objects.create(user=self.tenant_user, tenant=self.tenant)
+
+    def test_tenant_role_logs_into_separate_portal(self):
+        response = self.client.post(reverse("login"), {
+            "username": "tenant@portal.test", "password": "safe-test-password", "role": "tenant"
+        })
+        self.assertRedirects(response, reverse("tenant_portal"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.tenant_user.pk)
+
+    def test_unlinked_user_cannot_select_tenant_login(self):
+        response = self.client.post(reverse("login"), {
+            "username": "manager@portal.test", "password": "safe-test-password", "role": "tenant"
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "has not been linked to a tenant record")
+
+    def test_tenant_portal_shows_only_linked_tenant_data(self):
+        other = Tenant.objects.create(owner=self.manager, company_name="Different Tenant")
+        other_property = Property.objects.create(owner=self.manager, name="Other Tenant Property", address="2 Portal Road")
+        other_unit = Unit.objects.create(property=other_property, unit_number="9Z", sq_ft=600)
+        Lease.objects.create(
+            unit=other_unit, tenant=other, start_date=date.today(),
+            end_date=date.today()+timedelta(days=90), monthly_rent=Decimal("990.00")
+        )
+        self.client.force_login(self.tenant_user)
+        response = self.client.get(reverse("tenant_portal"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tenant House")
+        self.assertNotContains(response, "Other Tenant Property")
+
+    def test_tenant_is_redirected_away_from_management_routes(self):
+        self.client.force_login(self.tenant_user)
+        response = self.client.get(reverse("dashboard"))
+        self.assertRedirects(response, reverse("tenant_portal"))
+        response = self.client.get(reverse("settings"))
+        self.assertRedirects(response, reverse("tenant_portal"))
+
+    def test_tenant_can_submit_maintenance_for_linked_active_unit_only(self):
+        self.client.force_login(self.tenant_user)
+        response = self.client.post(reverse("tenant_portal"), {
+            "issue": "Bathroom light not working", "details": "The ceiling light stopped working."
+        })
+        self.assertRedirects(response, reverse("tenant_portal"))
+        item = MaintenanceRequest.objects.get(issue="Bathroom light not working")
+        self.assertEqual(item.unit, self.unit)
+        self.assertEqual(item.history.first().note, "Submitted by tenant")
 
 
 class ExpenseLedgerTests(TestCase):
