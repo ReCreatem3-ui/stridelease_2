@@ -20,6 +20,12 @@ export STRIDELEASE_DEMO_PASSWORD='Choose-A-Strong-Demo-Password'
 python manage.py seed_demo_account
 ```
 
+For Render, add `STRIDELEASE_DEMO_PASSWORD` as a service environment variable and
+deploy. The build command runs the seeder after migrations when this variable is
+non-empty; without it, demo seeding is skipped. Each deployment refreshes the
+demo records and sets the account password to the configured value. No Render
+Shell access is needed.
+
 Sign in through the Property Manager account type with:
 
 - Email: `demo@stridelease.local`
