@@ -7,6 +7,7 @@ class StrideLeaseAuthenticationForm(AuthenticationForm):
     ROLE_CHOICES = (
         ("manager", "Property Manager"),
         ("admin", "Admin"),
+        ("tenant", "Tenant"),
     )
     role = forms.ChoiceField(
         choices=ROLE_CHOICES,
@@ -51,6 +52,16 @@ class StrideLeaseAuthenticationForm(AuthenticationForm):
         if selected_role == "manager" and (user.is_staff or user.is_superuser):
             raise forms.ValidationError(
                 "Choose Admin for this administrator account.",
+                code="invalid_login",
+            )
+        if selected_role == "tenant" and not hasattr(user, "tenant_account"):
+            raise forms.ValidationError(
+                "This account has not been linked to a tenant record. Ask your property manager for access.",
+                code="invalid_login",
+            )
+        if selected_role != "tenant" and hasattr(user, "tenant_account"):
+            raise forms.ValidationError(
+                "This is a tenant account. Choose Tenant to sign in.",
                 code="invalid_login",
             )
 
