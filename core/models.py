@@ -358,3 +358,13 @@ class PropertyMembership(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.property} ({self.role})"
+
+
+class TenantAccount(models.Model):
+    """Links one authenticated user to one tenant record."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tenant_account")
+    tenant = models.OneToOneField(Tenant, on_delete=models.CASCADE, related_name="portal_account")
+    linked_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user} · {self.tenant}"
