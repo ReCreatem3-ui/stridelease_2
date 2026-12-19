@@ -1,13 +1,16 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Lease, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, Unit, UserPreference
 
 
 class DataStructureTests(TestCase):
@@ -58,7 +61,7 @@ class DashboardTests(TestCase):
             unit=self.unit,
             tenant=self.tenant,
             start_date=date.today() - timedelta(days=365),
-            end_date=date.today() + timedelta(days=34),
+            end_date=date.today() + timedelta(days=20),
             monthly_rent=Decimal("2500.00"),
         )
 
@@ -83,7 +86,7 @@ class DashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Harbor House")
         self.assertContains(response, "Northstar Studio")
-        self.assertContains(response, "$2500")
+        self.assertContains(response, "₱2,500.00")
         self.assertContains(response, "100")
 
     def test_lease_can_be_updated_and_renewal_reminder_queued(self):
@@ -217,6 +220,47 @@ class DashboardTests(TestCase):
         self.assertTrue(any("Northstar Studio" in alert["title"] for alert in alerts))
         self.assertFalse(any("Secret Company" in alert["title"] for alert in alerts))
 
+    def test_portfolio_add_unit_saves_monthly_rent_and_status(self):
+        response = self.client.post(
+            reverse("portfolio"),
+            {
+                "property": self.property.pk,
+                "unit_number": "12B",
+                "monthly_rent": "18500.00",
+                "status": Unit.Status.VACANT,
+                "floor": "",
+                "sq_ft": "1",
+                "base_tax_rate": "0",
+            },
+        )
+
+        self.assertRedirects(response, reverse("portfolio"))
+        unit = Unit.objects.get(property=self.property, unit_number="12B")
+        self.assertEqual(unit.monthly_rent, Decimal("18500.00"))
+        self.assertEqual(unit.status, Unit.Status.VACANT)
+
+    def test_portfolio_property_filter_is_scoped_to_current_user(self):
+        other_user = get_user_model().objects.create_user(username="other-portfolio-user")
+        other_property = Property.objects.create(
+            owner=other_user,
+            name="Other Portfolio",
+            address="99 Other Road",
+        )
+        Unit.objects.create(property=other_property, unit_number="99A", sq_ft=1000)
+
+        response = self.client.get(reverse("portfolio"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "4A")
+        self.assertNotContains(response, "99A")
+
+    def test_notification_center_renders_owned_alerts(self):
+        response = self.client.get(reverse("notification_center"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Notifications")
+        self.assertContains(response, "Northstar Studio")
+
     def test_switch_account_logs_out_and_returns_to_login(self):
         response = self.client.post(reverse("logout"))
 
@@ -270,3 +314,401 @@ class SignUpTests(TestCase):
         response = self.client.get(reverse("login"))
 
         self.assertContains(response, reverse("signup"))
+
+
+class LoginFlowTests(TestCase):
+    def test_property_manager_can_log_in_with_email(self):
+        user = get_user_model().objects.create_user(
+            username="manager-email",
+            email="manager@example.com",
+            password="safe-test-password",
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "MANAGER@example.com", "password": "safe-test-password", "role": "manager"},
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
+
+    def test_manager_cannot_use_admin_login_selector(self):
+        get_user_model().objects.create_user(
+            username="ordinary-manager",
+            email="ordinary@example.com",
+            password="safe-test-password",
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "ordinary@example.com", "password": "safe-test-password", "role": "admin"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(response, "does not have administrator access")
+
+    def test_staff_account_uses_admin_login_selector(self):
+        admin = get_user_model().objects.create_user(
+            username="site-admin",
+            email="admin@example.com",
+            password="safe-test-password",
+            is_staff=True,
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"username": "admin@example.com", "password": "safe-test-password", "role": "admin"},
+        )
+        self.assertRedirects(response, reverse("dashboard"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), admin.pk)
+
+
+class ExpenseLedgerTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="expense-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Cedar Plaza", address="1 Cedar Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="1A", sq_ft=900)
+        self.other_user = get_user_model().objects.create_user(username="other-expense-manager")
+        self.other_property = Property.objects.create(owner=self.other_user, name="Private Property", address="2 Private Road")
+        self.other_unit = Unit.objects.create(property=self.other_property, unit_number="9Z", sq_ft=700)
+
+    def test_user_can_record_expense_and_monthly_cash_flow_uses_it(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.property.pk,
+                "unit": self.unit.pk,
+                "category": Expense.Category.MAINTENANCE,
+                "expense_date": date.today().isoformat(),
+                "amount": "1250.50",
+                "notes": "Replaced hallway light",
+            },
+        )
+        self.assertRedirects(response, reverse("cash_flow"))
+        expense = Expense.objects.get(property=self.property)
+        self.assertEqual(expense.amount, Decimal("1250.50"))
+        page = self.client.get(reverse("cash_flow"))
+        self.assertEqual(page.context["expenses"], Decimal("1250.50"))
+        self.assertEqual(page.context["net_cash_flow"], Decimal("-1250.50"))
+        self.assertContains(page, "Replaced hallway light")
+
+    def test_expense_form_rejects_another_users_property_and_unit(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.other_property.pk,
+                "unit": self.other_unit.pk,
+                "category": Expense.Category.UTILITIES,
+                "expense_date": date.today().isoformat(),
+                "amount": "500.00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Expense.objects.count(), 0)
+        self.assertIn("property", response.context["expense_form"].errors)
+        self.assertIn("unit", response.context["expense_form"].errors)
+
+    def test_expense_unit_must_belong_to_selected_property(self):
+        response = self.client.post(
+            reverse("cash_flow"),
+            {
+                "entry_type": "expense",
+                "property": self.property.pk,
+                "unit": self.other_unit.pk,
+                "category": Expense.Category.OTHER,
+                "expense_date": date.today().isoformat(),
+                "amount": "99.00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Expense.objects.count(), 0)
+        self.assertIn("unit", response.context["expense_form"].errors)
+
+    def test_expenses_from_other_users_are_not_in_cash_flow(self):
+        Expense.objects.create(
+            property=self.other_property,
+            expense_date=date.today(),
+            amount=Decimal("800.00"),
+            category=Expense.Category.OTHER,
+        )
+        page = self.client.get(reverse("cash_flow"))
+        self.assertEqual(page.context["expenses"], Decimal("0.00"))
+        self.assertNotContains(page, "Private Property")
+
+
+class MaintenanceWorkflowTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="maintenance-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Maintenance Plaza", address="10 Service Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="2A", sq_ft=850)
+        from .models import MaintenanceRequest
+        self.request = MaintenanceRequest.objects.create(
+            unit=self.unit,
+            issue="Leaking kitchen tap",
+            priority=MaintenanceRequest.Priority.NORMAL,
+            details="Please inspect the tap.",
+        )
+        self.other_user = get_user_model().objects.create_user(username="other-maintenance-manager")
+        self.other_property = Property.objects.create(owner=self.other_user, name="Private Building", address="99 Private Road")
+        self.other_unit = Unit.objects.create(property=self.other_property, unit_number="9B", sq_ft=700)
+        self.other_request = MaintenanceRequest.objects.create(
+            unit=self.other_unit,
+            issue="Private maintenance issue",
+        )
+
+    def test_owner_can_progress_request_from_open_to_in_progress_to_done(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "IN_PROGRESS"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "IN_PROGRESS")
+
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "DONE"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "DONE")
+
+    def test_owner_can_reopen_completed_request(self):
+        self.request.status = "DONE"
+        self.request.save(update_fields=["status"])
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "OPEN"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
+
+    def test_user_cannot_update_another_users_maintenance_request(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.other_request.pk]),
+            {"status": "DONE"},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.other_request.refresh_from_db()
+        self.assertEqual(self.other_request.status, "OPEN")
+
+    def test_invalid_status_is_rejected(self):
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+            {"status": "CANCELLED"},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
+
+    def test_get_request_does_not_change_status(self):
+        response = self.client.get(
+            reverse("update_maintenance_status", args=[self.request.pk]),
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, "OPEN")
+
+
+class MaintenanceEvidenceTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="evidence-manager", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Evidence Plaza", address="1 Photo Lane")
+        self.unit = Unit.objects.create(property=self.property, unit_number="3C", sq_ft=800)
+
+    def make_test_image(self):
+        buffer = BytesIO()
+        Image.new("RGB", (8, 8), "blue").save(buffer, format="PNG")
+        return SimpleUploadedFile("tap.png", buffer.getvalue(), content_type="image/png")
+
+    def test_request_can_store_photo_and_initial_history(self):
+        response = self.client.post(
+            reverse("maintenance"),
+            {
+                "issue": "Damaged sink",
+                "unit": self.unit.pk,
+                "priority": "NORMAL",
+                "details": "Photo attached.",
+                "photo": self.make_test_image(),
+            },
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        item = MaintenanceRequest.objects.get(issue="Damaged sink")
+        self.assertEqual(item.attachments.count(), 1)
+        self.assertTrue(item.attachments.first().image.name.endswith(".png"))
+        self.assertEqual(item.history.count(), 1)
+        self.assertEqual(item.history.first().to_status, MaintenanceRequest.Status.OPEN)
+
+    def test_oversized_photo_is_rejected(self):
+        upload = SimpleUploadedFile("large.png", b"x" * (5 * 1024 * 1024 + 1), content_type="image/png")
+        response = self.client.post(
+            reverse("maintenance"),
+            {
+                "issue": "Broken window",
+                "unit": self.unit.pk,
+                "priority": "NORMAL",
+                "photo": upload,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(MaintenanceRequest.objects.filter(issue="Broken window").exists())
+
+    def test_status_change_records_history_note(self):
+        item = MaintenanceRequest.objects.create(unit=self.unit, issue="Loose door handle")
+        response = self.client.post(
+            reverse("update_maintenance_status", args=[item.pk]),
+            {"status": "IN_PROGRESS", "history_note": "Ordered replacement parts."},
+        )
+        self.assertRedirects(response, reverse("maintenance"))
+        event = MaintenanceHistory.objects.get(request=item)
+        self.assertEqual(event.from_status, MaintenanceRequest.Status.OPEN)
+        self.assertEqual(event.to_status, MaintenanceRequest.Status.IN_PROGRESS)
+        self.assertEqual(event.note, "Ordered replacement parts.")
+
+    def test_history_and_attachments_are_scoped_to_owned_requests(self):
+        other = get_user_model().objects.create_user(username="evidence-other")
+        other_property = Property.objects.create(owner=other, name="Other Plaza", address="2 Photo Lane")
+        other_unit = Unit.objects.create(property=other_property, unit_number="9A", sq_ft=600)
+        item = MaintenanceRequest.objects.create(unit=other_unit, issue="Private issue")
+        MaintenanceHistory.objects.create(
+            request=item, changed_by=other, from_status="", to_status=MaintenanceRequest.Status.OPEN
+        )
+        page = self.client.get(reverse("maintenance"))
+        self.assertNotContains(page, "Private issue")
+
+
+
+class NotificationSynchronizationTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="notification-owner", password="safe-test-password")
+        self.client.force_login(self.user)
+        self.property = Property.objects.create(owner=self.user, name="Notification Plaza", address="5 Alert Road")
+        self.unit = Unit.objects.create(property=self.property, unit_number="5A", sq_ft=750)
+        self.tenant = Tenant.objects.create(owner=self.user, company_name="Alert Tenant")
+        self.lease = Lease.objects.create(
+            unit=self.unit,
+            tenant=self.tenant,
+            start_date=date.today() - timedelta(days=30),
+            end_date=date.today() + timedelta(days=20),
+            monthly_rent=Decimal("1500.00"),
+        )
+
+    def test_mark_one_notification_read_persists_in_database(self):
+        key = f"lease:{self.lease.pk}"
+        response = self.client.post(reverse("mark_notification_read"), {"notification_id": key})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(NotificationReadState.objects.filter(user=self.user, notification_key=key).exists())
+
+        payload = self.client.get(reverse("notifications")).json()
+        alert = next(item for item in payload["notifications"] if item["id"] == key)
+        self.assertTrue(alert["is_read"])
+        self.assertEqual(payload["unread_count"], 0)
+
+    def test_mark_all_notifications_read_persists_for_current_user_only(self):
+        response = self.client.post(reverse("mark_all_notifications_read"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(NotificationReadState.objects.filter(user=self.user, notification_key=f"lease:{self.lease.pk}").exists())
+
+        other_user = get_user_model().objects.create_user(username="notification-other")
+        other_property = Property.objects.create(owner=other_user, name="Other Alert Plaza", address="9 Private Road")
+        other_unit = Unit.objects.create(property=other_property, unit_number="9A", sq_ft=700)
+        other_tenant = Tenant.objects.create(owner=other_user, company_name="Private Alert Tenant")
+        other_lease = Lease.objects.create(
+            unit=other_unit,
+            tenant=other_tenant,
+            start_date=date.today(),
+            end_date=date.today() + timedelta(days=10),
+            monthly_rent=Decimal("1000.00"),
+        )
+        self.assertFalse(NotificationReadState.objects.filter(user=other_user, notification_key=f"lease:{other_lease.pk}").exists())
+
+    def test_read_endpoint_rejects_get_and_unknown_notification(self):
+        get_response = self.client.get(reverse("mark_notification_read"))
+        unknown_response = self.client.post(reverse("mark_notification_read"), {"notification_id": "lease:999999"})
+        self.assertEqual(get_response.status_code, 405)
+        self.assertEqual(unknown_response.status_code, 404)
+
+
+class UserPreferenceTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="settings-owner", password="safe-test-password")
+        self.client.force_login(self.user)
+
+    def valid_settings_payload(self, **overrides):
+        payload = {
+            "theme": "dark",
+            "currency": "PHP",
+            "date_format": "DD/MM/YYYY",
+            "time_format": "24h",
+            "language": "en",
+            "dashboard_density": "compact",
+            "default_landing_page": "portfolio",
+            "default_portfolio_filter": "vacant",
+            "default_payment_view": "all",
+            "default_lease_duration": "12",
+            "default_maintenance_priority": "URGENT",
+            "lease_expiry_alerts": "on",
+            "overdue_rent_alerts": "on",
+            "payment_received_alerts": "on",
+            "maintenance_updates": "on",
+            "vacancy_alerts": "on",
+            "in_app_notifications": "on",
+            "reminder_lease_days": "60",
+            "reminder_rent_days": "7",
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_settings_page_creates_account_defaults(self):
+        response = self.client.get(reverse("settings"))
+        self.assertEqual(response.status_code, 200)
+        preferences = UserPreference.objects.get(user=self.user)
+        self.assertEqual(preferences.theme, UserPreference.Theme.SYSTEM)
+        self.assertEqual(preferences.currency, UserPreference.Currency.PHP)
+        self.assertContains(response, "Appearance &amp; Regional Preferences")
+
+    def test_preferences_are_saved_to_authenticated_account(self):
+        response = self.client.post(reverse("settings"), self.valid_settings_payload())
+        self.assertRedirects(response, reverse("settings"))
+        preferences = UserPreference.objects.get(user=self.user)
+        self.assertEqual(preferences.theme, "dark")
+        self.assertEqual(preferences.currency, "PHP")
+        self.assertEqual(preferences.date_format, "DD/MM/YYYY")
+        self.assertEqual(preferences.default_landing_page, "portfolio")
+        self.assertEqual(preferences.default_portfolio_filter, "vacant")
+        self.assertEqual(preferences.reminder_lease_days, 60)
+        self.assertEqual(preferences.reminder_rent_days, 7)
+
+    def test_preferences_are_isolated_between_accounts(self):
+        self.client.post(reverse("settings"), self.valid_settings_payload(theme="dark"))
+        another_user = get_user_model().objects.create_user(username="other-settings-owner")
+        other_preferences, _ = UserPreference.objects.get_or_create(user=another_user)
+        self.assertEqual(UserPreference.objects.get(user=self.user).theme, "dark")
+        self.assertEqual(other_preferences.theme, UserPreference.Theme.SYSTEM)
+
+    def test_invalid_preference_value_does_not_overwrite_saved_settings(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.theme = UserPreference.Theme.LIGHT
+        preferences.save()
+        response = self.client.post(reverse("settings"), self.valid_settings_payload(theme="ultraviolet"))
+        self.assertEqual(response.status_code, 200)
+        preferences.refresh_from_db()
+        self.assertEqual(preferences.theme, UserPreference.Theme.LIGHT)
+
+    def test_saved_theme_preference_is_exposed_to_application_shell(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.theme = UserPreference.Theme.DARK
+        preferences.save()
+        response = self.client.get(reverse("settings"))
+        self.assertContains(response, 'data-theme-preference="dark"')
+        self.assertContains(response, 'data-theme="dark"')
+
+    def test_disabling_in_app_notifications_hides_alerts(self):
+        preferences, _ = UserPreference.objects.get_or_create(user=self.user)
+        preferences.in_app_notifications = False
+        preferences.save()
+        response = self.client.get(reverse("notifications"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["notifications"], [])

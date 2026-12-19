@@ -3,3 +3,4 @@ dj-database-url>=2.2,<3.0
 gunicorn>=23.0,<24.0; platform_system != "Windows"
 psycopg[binary]>=3.2,<4.0
 whitenoise>=6.9,<7.0
+Pillow>=11.0,<13.0

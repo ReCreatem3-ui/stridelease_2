@@ -1,5 +1,45 @@
 (() => {
+  const timeDisplay = document.querySelector("[data-time-format]");
+  if (timeDisplay) {
+    const updateClock = () => {
+      const use24Hour = timeDisplay.dataset.timeFormat === "24h";
+      timeDisplay.textContent = new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: !use24Hour,
+      }).format(new Date());
+    };
+    updateClock();
+    window.setInterval(updateClock, 30000);
+  }
+
+  const themeBody = document.body;
+  const themePreference = themeBody?.dataset.themePreference || "system";
+  const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = () => {
+    const resolvedTheme = themePreference === "system"
+      ? (themeMedia.matches ? "dark" : "light")
+      : themePreference;
+    themeBody?.setAttribute("data-theme", resolvedTheme);
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute("content", resolvedTheme === "dark" ? "#111827" : "#0f172a");
+    document.documentElement.style.colorScheme = resolvedTheme;
+  };
+  applyTheme();
+  if (themePreference === "system") themeMedia.addEventListener?.("change", applyTheme);
   let deferredInstallPrompt = null;
+  const passwordToggle = document.querySelector("[data-password-toggle]");
+  const passwordInput = document.getElementById("id_password");
+  if (passwordToggle && passwordInput) {
+    passwordToggle.addEventListener("click", () => {
+      const showing = passwordInput.type === "password";
+      passwordInput.type = showing ? "text" : "password";
+      passwordToggle.setAttribute("aria-pressed", String(showing));
+      passwordToggle.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+      passwordToggle.textContent = showing ? "⊘" : "◉";
+    });
+  }
+
   const installButton = document.querySelector("[data-install-app]");
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
@@ -28,11 +68,94 @@
     });
   }
 
+  const unitStatusToggle = document.querySelector("[data-unit-status-toggle]");
+  if (unitStatusToggle) {
+    const statusInput = document.getElementById("id_status");
+    const statusButtons = unitStatusToggle.querySelectorAll("[data-unit-status]");
+    const syncUnitStatus = () => statusButtons.forEach((button) => {
+      const selected = statusInput && statusInput.value === button.dataset.unitStatus;
+      button.classList.toggle("selected", Boolean(selected));
+      button.setAttribute("aria-pressed", String(Boolean(selected)));
+    });
+    statusButtons.forEach((button) => button.addEventListener("click", () => {
+      if (statusInput) statusInput.value = button.dataset.unitStatus;
+      syncUnitStatus();
+    }));
+    syncUnitStatus();
+  }
+  const unitBackdrop = document.querySelector("[data-unit-backdrop]");
+  const openUnit = document.querySelector("[data-open-unit]");
+  const closeUnit = document.querySelector("[data-close-unit]");
+  const setUnitSheet = (open) => {
+    if (!unitBackdrop) return;
+    unitBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openUnit) openUnit.addEventListener("click", () => setUnitSheet(true));
+  if (closeUnit) closeUnit.addEventListener("click", () => setUnitSheet(false));
+  if (unitBackdrop) unitBackdrop.addEventListener("click", (event) => {
+    if (event.target === unitBackdrop) setUnitSheet(false);
+  });
+  if (unitBackdrop && unitBackdrop.querySelector(".field-error")) setUnitSheet(true);
+
+  const maintenanceBackdrop = document.querySelector("[data-maintenance-backdrop]");
+  const openMaintenance = document.querySelector("[data-open-maintenance]");
+  const closeMaintenance = document.querySelector("[data-close-maintenance]");
+  const setMaintenanceSheet = (open) => {
+    if (!maintenanceBackdrop) return;
+    maintenanceBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openMaintenance) openMaintenance.addEventListener("click", () => setMaintenanceSheet(true));
+  if (closeMaintenance) closeMaintenance.addEventListener("click", () => setMaintenanceSheet(false));
+  if (maintenanceBackdrop) maintenanceBackdrop.addEventListener("click", (event) => {
+    if (event.target === maintenanceBackdrop) setMaintenanceSheet(false);
+  });
+  if (maintenanceBackdrop && maintenanceBackdrop.querySelector(".field-error")) setMaintenanceSheet(true);
+
+  const expenseBackdrop = document.querySelector("[data-expense-backdrop]");
+  const openExpense = document.querySelector("[data-open-expense]");
+  const closeExpense = document.querySelector("[data-close-expense]");
+  const setExpenseSheet = (open) => {
+    if (!expenseBackdrop) return;
+    expenseBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openExpense) openExpense.addEventListener("click", () => setExpenseSheet(true));
+  if (closeExpense) closeExpense.addEventListener("click", () => setExpenseSheet(false));
+  if (expenseBackdrop) expenseBackdrop.addEventListener("click", (event) => {
+    if (event.target === expenseBackdrop) setExpenseSheet(false);
+  });
+  if (expenseBackdrop && expenseBackdrop.querySelector(".field-error")) setExpenseSheet(true);
+
+  const paymentBackdrop = document.querySelector("[data-payment-backdrop]");
+  const openPayment = document.querySelector("[data-open-payment]");
+  const closePayment = document.querySelector("[data-close-payment]");
+  const setPaymentSheet = (open) => {
+    if (!paymentBackdrop) return;
+    paymentBackdrop.hidden = !open;
+    document.body.classList.toggle("sheet-open", open);
+  };
+  if (openPayment) openPayment.addEventListener("click", () => setPaymentSheet(true));
+  if (closePayment) closePayment.addEventListener("click", () => setPaymentSheet(false));
+  if (paymentBackdrop) paymentBackdrop.addEventListener("click", (event) => {
+    if (event.target === paymentBackdrop) setPaymentSheet(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setPaymentSheet(false);
+  });
+
   const toggle = document.querySelector("[data-menu-toggle]");
   const sidebar = document.getElementById("sidebar");
   if (toggle && sidebar) {
     toggle.addEventListener("click", () => sidebar.classList.toggle("sidebar-open"));
   }
+  document.querySelectorAll("[data-menu-close]").forEach((button) => {
+    button.addEventListener("click", () => sidebar && sidebar.classList.remove("sidebar-open"));
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar) sidebar.classList.remove("sidebar-open");
+  });
 
   const notificationButton = document.querySelector(".notification-button");
   const notificationPanel = document.getElementById("notification-panel");
@@ -73,6 +196,15 @@
           const link = document.createElement("a");
           link.className = `notification-item notification-${item.type}`;
           link.href = item.url;
+          link.dataset.notificationId = item.id;
+          link.addEventListener("click", async (event) => {
+            if (item.is_read) return;
+            event.preventDefault();
+            try {
+              await sendNotificationAction(notificationButton.dataset.markReadUrl, { notification_id: item.id });
+            } catch (error) { console.error(error); }
+            window.location.assign(link.href);
+          });
           const title = document.createElement("strong");
           title.textContent = item.title;
           const message = document.createElement("span");
@@ -103,6 +235,52 @@
     });
   }
 
+  const notificationCards = document.querySelectorAll("[data-alert-id]");
+  const unreadCount = document.querySelector("[data-unread-count]");
+  const markAllRead = document.querySelector("[data-mark-all-read]");
+  const csrfToken = document.cookie.split("; ").find((item) => item.startsWith("csrftoken="))?.split("=")[1] || "";
+  const updateUnreadCount = () => {
+    const count = document.querySelectorAll("[data-alert-id]:not(.is-read)").length;
+    if (unreadCount) unreadCount.textContent = String(count);
+  };
+  const sendNotificationAction = async (url, body) => {
+    const response = await fetch(url, {
+      method: "POST", credentials: "same-origin",
+      headers: { "X-CSRFToken": decodeURIComponent(csrfToken), "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Accept: "application/json" },
+      body: body ? new URLSearchParams(body).toString() : "",
+    });
+    if (!response.ok) throw new Error("Notification update failed (" + response.status + ").");
+    return response.json();
+  };
+  notificationCards.forEach((card) => {
+    if (card.querySelector(".notification-unread-dot")?.hidden) card.classList.add("is-read");
+    card.addEventListener("click", async (event) => {
+      if (card.classList.contains("is-read")) return;
+      event.preventDefault();
+      try {
+        await sendNotificationAction(card.dataset.readUrl, { notification_id: card.dataset.alertId });
+        card.classList.add("is-read");
+        const dot = card.querySelector(".notification-unread-dot");
+        if (dot) dot.hidden = true;
+        updateUnreadCount();
+      } catch (error) { console.error(error); }
+      window.location.assign(card.href);
+    });
+  });
+  if (markAllRead) markAllRead.addEventListener("click", async () => {
+    markAllRead.disabled = true;
+    try {
+      await sendNotificationAction(markAllRead.dataset.readAllUrl, null);
+      notificationCards.forEach((card) => {
+        card.classList.add("is-read");
+        const dot = card.querySelector(".notification-unread-dot");
+        if (dot) dot.hidden = true;
+      });
+      updateUnreadCount();
+    } catch (error) { console.error(error); }
+    finally { markAllRead.disabled = false; }
+  });
+  updateUnreadCount();
   const chart = document.getElementById("cash-chart");
   const labelsTarget = document.getElementById("chart-labels");
   const labelsNode = document.getElementById("chart-label-data");

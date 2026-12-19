@@ -1,23 +1,67 @@
 {% extends "base.html" %}
 {% block title %}Settings{% endblock %}
+{% block mobile_title %}Settings{% endblock %}
 {% block breadcrumb %}Settings{% endblock %}
 {% block content %}
-<div class="mobile-page-heading"><div><p class="eyebrow">ACCOUNT PREFERENCES</p><h1>Settings</h1></div></div>
-<section class="settings-profile panel">
-  <div class="settings-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
-  <div><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.email|default:"No email address added" }}</span></div>
+<section class="settings-reference-profile">
+  <div class="settings-reference-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+  <div><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.email|default:"Email not provided" }} · {% if user.is_staff %}Administrator{% else %}Property Manager{% endif %}</small></div>
 </section>
-<section class="settings-section panel">
-  <h2>Account</h2>
-  <a class="settings-row" href="{% url 'password_change' %}"><span><strong>Change password</strong><small>Update your account password</small></span><b>›</b></a>
-  <div class="settings-row"><span><strong>Username</strong><small>{{ user.username }}</small></span></div>
-  <div class="settings-row"><span><strong>Account type</strong><small>Property Manager</small></span></div>
+
+<form method="post" action="{% url 'settings' %}" class="settings-form">
+  {% csrf_token %}
+  <section class="settings-reference-group">
+    <h2>Appearance &amp; Regional Preferences</h2>
+    <label class="settings-field"><span>App theme</span><select name="theme"><option value="system" {% if preferences.theme == "system" %}selected{% endif %}>System default</option><option value="light" {% if preferences.theme == "light" %}selected{% endif %}>Light</option><option value="dark" {% if preferences.theme == "dark" %}selected{% endif %}>Dark</option></select></label>
+    <label class="settings-field"><span>Currency display</span><select name="currency"><option value="PHP" {% if preferences.currency == "PHP" %}selected{% endif %}>Philippine Peso (₱)</option><option value="USD" {% if preferences.currency == "USD" %}selected{% endif %}>US Dollar ($)</option><option value="EUR" {% if preferences.currency == "EUR" %}selected{% endif %}>Euro (€)</option></select></label>
+    <label class="settings-field"><span>Date format</span><select name="date_format"><option value="MM/DD/YYYY" {% if preferences.date_format == "MM/DD/YYYY" %}selected{% endif %}>MM/DD/YYYY</option><option value="DD/MM/YYYY" {% if preferences.date_format == "DD/MM/YYYY" %}selected{% endif %}>DD/MM/YYYY</option><option value="YYYY-MM-DD" {% if preferences.date_format == "YYYY-MM-DD" %}selected{% endif %}>YYYY-MM-DD</option></select></label>
+    <label class="settings-field"><span>Time format</span><select name="time_format"><option value="12h" {% if preferences.time_format == "12h" %}selected{% endif %}>12-hour</option><option value="24h" {% if preferences.time_format == "24h" %}selected{% endif %}>24-hour</option></select></label>
+    <label class="settings-field"><span>Language</span><select name="language"><option value="en" {% if preferences.language == "en" %}selected{% endif %}>English</option><option value="fil" {% if preferences.language == "fil" %}selected{% endif %}>Filipino</option></select></label>
+    <label class="settings-field"><span>Dashboard density</span><select name="dashboard_density"><option value="comfortable" {% if preferences.dashboard_density == "comfortable" %}selected{% endif %}>Comfortable</option><option value="compact" {% if preferences.dashboard_density == "compact" %}selected{% endif %}>Compact</option></select></label>
+    <p class="settings-note">Currency changes affect display preferences only. Existing lease, payment, and expense amounts are not converted.</p>
+  </section>
+
+  <section class="settings-reference-group">
+    <h2>Notifications</h2>
+    <div class="settings-reference-row"><strong>Lease expiry alerts</strong><label class="switch"><input type="checkbox" name="lease_expiry_alerts" {% if preferences.lease_expiry_alerts %}checked{% endif %}><span></span></label></div>
+    <div class="settings-reference-row"><strong>Overdue rent alerts</strong><label class="switch"><input type="checkbox" name="overdue_rent_alerts" {% if preferences.overdue_rent_alerts %}checked{% endif %}><span></span></label></div>
+    <div class="settings-reference-row"><strong>Payment received alerts</strong><label class="switch"><input type="checkbox" name="payment_received_alerts" {% if preferences.payment_received_alerts %}checked{% endif %}><span></span></label></div>
+    <div class="settings-reference-row"><strong>Maintenance updates</strong><label class="switch"><input type="checkbox" name="maintenance_updates" {% if preferences.maintenance_updates %}checked{% endif %}><span></span></label></div>
+    <div class="settings-reference-row"><strong>Vacancy alerts</strong><label class="switch"><input type="checkbox" name="vacancy_alerts" {% if preferences.vacancy_alerts %}checked{% endif %}><span></span></label></div>
+    <div class="settings-reference-row"><strong>In-app notifications</strong><label class="switch"><input type="checkbox" name="in_app_notifications" {% if preferences.in_app_notifications %}checked{% endif %}><span></span></label></div>
+    <label class="settings-field"><span>Lease expiry reminder</span><select name="reminder_lease_days"><option value="0" {% if preferences.reminder_lease_days == 0 %}selected{% endif %}>On expiry date only</option><option value="7" {% if preferences.reminder_lease_days == 7 %}selected{% endif %}>7 days before</option><option value="14" {% if preferences.reminder_lease_days == 14 %}selected{% endif %}>14 days before</option><option value="30" {% if preferences.reminder_lease_days == 30 %}selected{% endif %}>30 days before</option><option value="60" {% if preferences.reminder_lease_days == 60 %}selected{% endif %}>60 days before</option><option value="90" {% if preferences.reminder_lease_days == 90 %}selected{% endif %}>90 days before</option></select></label>
+    <label class="settings-field"><span>Rent due reminder</span><select name="reminder_rent_days"><option value="0" {% if preferences.reminder_rent_days == 0 %}selected{% endif %}>On due date only</option><option value="1" {% if preferences.reminder_rent_days == 1 %}selected{% endif %}>1 day before</option><option value="3" {% if preferences.reminder_rent_days == 3 %}selected{% endif %}>3 days before</option><option value="7" {% if preferences.reminder_rent_days == 7 %}selected{% endif %}>7 days before</option><option value="14" {% if preferences.reminder_rent_days == 14 %}selected{% endif %}>14 days before</option><option value="30" {% if preferences.reminder_rent_days == 30 %}selected{% endif %}>30 days before</option></select></label>
+    <p class="settings-note">Reminder schedules are saved here; automated email or push delivery requires a separate notification service integration.</p>
+  </section>
+
+  <section class="settings-reference-group">
+    <h2>Management Defaults</h2>
+    <label class="settings-field"><span>Default landing page</span><select name="default_landing_page">{% for value,label in landing_page_choices %}<option value="{{ value }}" {% if preferences.default_landing_page == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="settings-field"><span>Default portfolio filter</span><select name="default_portfolio_filter">{% for value,label in portfolio_filter_choices %}<option value="{{ value }}" {% if preferences.default_portfolio_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="settings-field"><span>Default payment view</span><select name="default_payment_view">{% for value,label in payment_view_choices %}<option value="{{ value }}" {% if preferences.default_payment_view == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="settings-field"><span>Default lease duration</span><select name="default_lease_duration"><option value="6" {% if preferences.default_lease_duration == "6" %}selected{% endif %}>6 months</option><option value="12" {% if preferences.default_lease_duration == "12" %}selected{% endif %}>12 months</option><option value="24" {% if preferences.default_lease_duration == "24" %}selected{% endif %}>24 months</option></select></label>
+    <label class="settings-field"><span>Default maintenance priority</span><select name="default_maintenance_priority"><option value="LOW" {% if preferences.default_maintenance_priority == "LOW" %}selected{% endif %}>Low</option><option value="NORMAL" {% if preferences.default_maintenance_priority == "NORMAL" %}selected{% endif %}>Normal</option><option value="URGENT" {% if preferences.default_maintenance_priority == "URGENT" %}selected{% endif %}>Urgent</option></select></label>
+  </section>
+
+  <section class="settings-reference-group">
+    <h2>Account</h2>
+    <a class="settings-reference-row" href="{% url 'password_change' %}"><strong>Change password</strong><b>›</b></a>
+    <div class="settings-reference-row settings-disabled"><strong>Active sessions</strong><span class="admin-tag">Coming later</span></div>
+    <div class="settings-reference-row settings-disabled"><strong>Two-factor authentication</strong><span class="admin-tag">Coming later</span></div>
+  </section>
+
+  <button class="settings-save" type="submit">Save preferences</button>
+</form>
+
+<section class="settings-reference-group">
+  <h2>Help &amp; setup</h2>
+  <a class="settings-reference-row" href="{% url 'onboarding' %}"><strong>Open setup guide</strong><b>›</b></a>
 </section>
-<section class="settings-section panel">
-  <h2>Workspace</h2>
-  <a class="settings-row" href="{% url 'records' 'properties' %}"><span><strong>Properties</strong><small>Manage your property records</small></span><b>›</b></a>
-  <a class="settings-row" href="{% url 'records' 'tenants' %}"><span><strong>Tenants</strong><small>Manage tenant records</small></span><b>›</b></a>
-  <a class="settings-row" href="{% url 'records' 'leases' %}"><span><strong>Leases</strong><small>Review lease agreements</small></span><b>›</b></a>
+
+<section class="settings-reference-group">
+  <h2>Administration</h2>
+  <a class="settings-reference-row" href="{% url 'teams' %}"><strong>Teams &amp; roles</strong><b>›</b></a>
 </section>
-<form method="post" action="{% url 'logout' %}" class="settings-logout">{% csrf_token %}<button type="submit">Log out</button></form>
+
+<form method="post" action="{% url 'logout' %}" class="settings-reference-logout">{% csrf_token %}<button type="submit">Log out</button></form>
 {% endblock %}

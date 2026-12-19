@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Getting started{% endblock %}
+{% block breadcrumb %}Getting started{% endblock %}
+{% block content %}
+<div class="onboarding-page">
+  <div class="page-heading onboarding-intro">
+    <div>
+      <p class="eyebrow">GETTING STARTED</p>
+      <h1>Your StrideLease setup guide</h1>
+      <p class="heading-subtitle">A practical checklist to help you get your workspace ready. Complete these steps in any order.</p>
+    </div>
+  </div>
+
+  <section class="panel" style="padding:22px;margin-bottom:18px">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+      <strong>Workspace setup</strong>
+      <span>{{ completed_steps }} of {{ total_steps }} steps with records</span>
+    </div>
+    <div class="onboarding-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress_percent }}">
+      <span style="width:{{ progress_percent }}%"></span>
+    </div>
+    <small class="muted">{{ progress_percent }}% of the data setup checklist is complete. You can revisit this guide anytime.</small>
+  </section>
+
+  <div class="onboarding-step-list">
+    {% for step in steps %}
+    <article class="onboarding-step {% if step.complete %}is-complete{% endif %}">
+      <span class="onboarding-step-mark" aria-hidden="true">{% if step.complete %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div class="onboarding-step-copy">
+        <strong>{{ step.title }}</strong>
+        <p>{{ step.description }}</p>
+        {% if step.complete %}<p>{{ step.count }} record{{ step.count|pluralize }} added</p>{% endif %}
+      </div>
+      <a class="onboarding-step-action" href="{{ step.url }}">{{ step.action }} →</a>
+    </article>
+    {% endfor %}
+  </div>
+
+  <section class="panel" style="padding:20px;margin-top:16px">
+    <strong>Customize your workspace</strong>
+    <p class="muted" style="margin:6px 0 12px">Set your currency and date display, notification preferences, default views, and other management options.</p>
+    <a class="text-link" href="{% url 'settings' %}">Review settings →</a>
+  </section>
+
+  <div class="onboarding-actions">
+    <a class="onboarding-skip" href="{% url 'dashboard' %}">Return to dashboard without marking complete</a>
+    <form method="post" action="{% url 'onboarding' %}">
+      {% csrf_token %}
+      <button class="button button-primary" type="submit">{% if onboarding_completed %}Close guide{% else %}Finish setup guide{% endif %}</button>
+    </form>
+  </div>
+  <p class="onboarding-note">This guide tracks whether you have added the corresponding records. It does not create sample data or change your existing records.</p>
+</div>
+{% endblock %}
