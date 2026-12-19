@@ -74,11 +74,11 @@ class Command(BaseCommand):
             ("201", "2", 910, "OCCUPIED", "21000.00"),
             ("202", "2", 880, "OCCUPIED", "20500.00"),
             ("203", "2", 895, "EXPIRING", "21500.00"),
-            ("204", "2", 870, "VACANT", "19800.00"),
+            ("204", "2", 870, "OCCUPIED", "19800.00"),
             ("301", "3", 1050, "EXPIRING", "24500.00"),
             ("302", "3", 990, "OCCUPIED", "23200.00"),
             ("303", "3", 1010, "OCCUPIED", "23800.00"),
-            ("304", "3", 970, "VACANT", "22500.00"),
+            ("304", "3", 970, "OCCUPIED", "22500.00"),
         ]
         units = {}
         for number, floor, area, status, rent in units_data:
@@ -102,10 +102,6 @@ class Command(BaseCommand):
             ("Summit Analytics", "Taylor Garcia", "taylor.garcia@example.test", "+63 917 555 0105"),
             ("Willow & Co.", "Jordan Dela Cruz", "jordan.delacruz@example.test", "+63 917 555 0106"),
             ("Metroline Services", "Casey Mendoza", "casey.mendoza@example.test", "+63 917 555 0107"),
-            ("Cobalt Media", "Riley Bautista", "riley.bautista@example.test", "+63 917 555 0108"),
-            ("Greenfield Partners", "Morgan Reyes", "morgan.reyes@example.test", "+63 917 555 0109"),
-            ("Pinecrest Trading", "Drew Villanueva", "drew.villanueva@example.test", "+63 917 555 0110"),
-            ("Studio Eleven", "Alexis Flores", "alexis.flores@example.test", "+63 917 555 0111"),
         ]
         tenants = {}
         for company, contact, tenant_email, phone in tenants_data:
@@ -119,11 +115,15 @@ class Command(BaseCommand):
         lease_specs = [
             ("101", "Northstar Design Studio", 30, 335, "18500.00", "ACTIVE"),
             ("102", "Mira Santos", 75, 440, "17200.00", "ACTIVE"),
-            ("201", "Brightline Consulting", 120, 485, "21000.00", "ACTIVE"),
-            ("203", "Harbor Creative Co.", 15, 350, "21500.00", "EXPIRING_SOON"),
-            ("301", "Summit Analytics", 95, 270, "24500.00", "ACTIVE"),
-            ("302", "Willow & Co.", 65, 300, "23200.00", "ACTIVE"),
-            ("303", "Metroline Services", 45, 320, "23800.00", "ACTIVE"),
+            ("103", "Brightline Consulting", 120, 485, "17800.00", "ACTIVE"),
+            ("201", "Harbor Creative Co.", 15, 350, "21000.00", "ACTIVE"),
+            ("202", "Summit Analytics", 95, 270, "20500.00", "ACTIVE"),
+            ("203", "Willow & Co.", 65, 15, "21500.00", "EXPIRING_SOON"),
+            ("204", "Metroline Services", 45, 120, "19800.00", "ACTIVE"),
+            ("301", "Northstar Design Studio", 95, 45, "24500.00", "EXPIRING_SOON"),
+            ("302", "Mira Santos", 65, 300, "23200.00", "ACTIVE"),
+            ("303", "Brightline Consulting", 45, 320, "23800.00", "ACTIVE"),
+            ("304", "Harbor Creative Co.", 30, 95, "22500.00", "ACTIVE"),
         ]
         leases = {}
         for unit_no, tenant_name, start_ago, end_ahead, rent, status in lease_specs:
@@ -140,22 +140,44 @@ class Command(BaseCommand):
             )
             leases[unit_no] = lease
 
-        # A three-day sample activity trail, with both rent receipts and expenses.
+        stale_tenants = Tenant.objects.filter(
+            owner=user,
+            company_name__in=[
+                "Cobalt Media",
+                "Greenfield Partners",
+                "Pinecrest Trading",
+                "Studio Eleven",
+            ],
+        )
+        if stale_tenants.filter(leases__isnull=False).exists():
+            raise CommandError(
+                "An obsolete demo tenant has linked leases; remove those links before refreshing the demo data."
+            )
+        stale_tenants.delete()
+
+        # A recent sample payment for each leased unit.
         payment_specs = [
             ("101", 3, "18500.00", "PAID", "Monthly rent received · bank transfer"),
             ("102", 2, "17200.00", "PAID", "Monthly rent received · e-wallet"),
-            ("201", 1, "21000.00", "PAID", "Monthly rent received · bank transfer"),
+            ("103", 1, "17800.00", "PAID", "Monthly rent received · bank transfer"),
+            ("201", 4, "21000.00", "PAID", "Monthly rent received · bank transfer"),
+            ("202", 2, "20500.00", "PAID", "Monthly rent received · e-wallet"),
             ("203", 0, "21500.00", "PENDING", "Upcoming rent payment"),
+            ("204", 5, "19800.00", "OVERDUE", "Rent payment awaiting follow-up"),
             ("301", 2, "24500.00", "PAID", "Monthly rent received · bank transfer"),
             ("302", 1, "23200.00", "PAID", "Monthly rent received · e-wallet"),
             ("303", 0, "23800.00", "PENDING", "Upcoming rent payment"),
+            ("304", 3, "22500.00", "PAID", "Monthly rent received · bank transfer"),
         ]
         for unit_no, days_ago, amount, status, note in payment_specs:
             Payment.objects.update_or_create(
                 lease=leases[unit_no],
-                payment_date=today - timedelta(days=days_ago),
                 notes=note,
-                defaults={"amount": Decimal(amount), "status": status},
+                defaults={
+                    "payment_date": today - timedelta(days=days_ago),
+                    "amount": Decimal(amount),
+                    "status": status,
+                },
             )
 
         expense_specs = [
@@ -246,5 +268,5 @@ class Command(BaseCommand):
         self.stdout.write("Username: stridelease-demo")
         self.stdout.write("Email: demo@stridelease.local")
         self.stdout.write("Password: the value supplied through STRIDELEASE_DEMO_PASSWORD / --password")
-        self.stdout.write("Sample property: Cedar Grove Residences (12 units, 11 tenants, 7 leases)")
+        self.stdout.write("Sample property: Cedar Grove Residences (12 units, 7 tenants, 11 leases)")
         self.stdout.write("Activity: rent payments and expenses across the last 3 days; maintenance requests and history.")
