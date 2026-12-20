@@ -58,6 +58,7 @@ def console(request):
         "active_page": "admin_console",
         "tab": tab,
         "accounts": users,
+        "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
         "audit_entries": audit,
