@@ -1319,8 +1319,7 @@ class AdminAuditCsvExportTests(TestCase):
         response = self.client.get(reverse("admin_audit_export"))
         content = response.content.decode("utf-8-sig")
         self.assertIn("'=HYPERLINK", content)
-        self.assertIn('"note": "=1+1"', content)
-        self.assertIn("'+", content) if False else None
+        self.assertIn('""note"": ""=1+1""', content)
 
     def test_non_admin_cannot_export_audit_activity(self):
         self.client.force_login(self.manager)
