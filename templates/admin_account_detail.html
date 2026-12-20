@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Account details · Admin Console{% endblock %}
+{% block mobile_title %}Account details{% endblock %}
+{% block breadcrumb %}Admin Console / Account details{% endblock %}
+{% block content %}
+<div class="admin-console-page admin-account-detail-page">
+<div class="page-heading"><div><p class="eyebrow">PLATFORM ADMINISTRATION</p><h1>Account details</h1><p class="heading-subtitle">Read-only overview of {{ account.get_username }}.</p></div></div>
+<p><a class="button" href="{% url 'admin_console' %}?tab=accounts">← Back to user accounts</a></p>
+<section class="panel">
+<div class="panel-heading"><div><h2>{{ account.get_username }}</h2><p>{{ account.email|default:"No email on file" }}</p></div><span class="admin-account-status">{% if account.is_active %}Active{% else %}Inactive{% endif %}</span></div>
+<div class="admin-account-detail-grid">
+<div><span>Platform role</span><strong>{{ account.console_role }}</strong></div>
+<div><span>Joined</span><strong>{{ account.date_joined|date:"M j, Y · g:i A" }}</strong></div>
+<div><span>Last sign-in</span><strong>{% if account.last_login %}{{ account.last_login|date:"M j, Y · g:i A" }}{% else %}Never{% endif %}</strong></div>
+<div><span>Staff access</span><strong>{% if account.is_staff %}Enabled{% else %}Not enabled{% endif %}</strong></div>
+<div><span>Superuser</span><strong>{% if account.is_superuser %}Yes{% else %}No{% endif %}</strong></div>
+<div><span>Recorded activity</span><strong>{{ activity_count }} events</strong></div>
+</div>
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Property ownership</h2><p>Properties owned by this account.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>PROPERTY</th><th>ADDRESS</th><th>UNITS</th><th>TEAM MEMBERS</th><th>STATUS</th></tr></thead><tbody>{% for property in owned_properties %}<tr><td>{{ property.name }}</td><td>{{ property.address }}</td><td>{{ property.unit_count }}</td><td>{{ property.member_count }}</td><td>{% if property.is_suspended %}Suspended{% else %}Active{% endif %}</td></tr>{% empty %}<tr><td colspan="5">No owned properties.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Property memberships</h2><p>Team access assigned to this account.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>PROPERTY</th><th>MEMBERSHIP ROLE</th><th>INVITED BY</th><th>ADDED</th></tr></thead><tbody>{% for membership in memberships %}<tr><td>{{ membership.property.name }}</td><td>{{ membership.get_role_display }}</td><td>{{ membership.invited_by|default:"—" }}</td><td>{{ membership.created_at|date:"M j, Y" }}</td></tr>{% empty %}<tr><td colspan="4">No property memberships.</td></tr>{% endfor %}</tbody></table></div>
+{% if account.tenant_account %}<p class="admin-account-linked-tenant"><strong>Linked tenant record:</strong> {{ account.tenant_account.tenant.company_name }} · {{ account.tenant_account.tenant.email|default:"No tenant email" }}</p>{% endif %}
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Recent account activity</h2><p>Latest 20 events performed by or recorded against this account. Activity is read-only.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>ACTOR</th><th>ACTION</th><th>DETAILS</th><th>DATE</th></tr></thead><tbody>{% for entry in activity %}<tr><td>{{ entry.user|default:"System" }}</td><td>{{ entry.action_type }}</td><td><pre class="admin-audit-payload">{{ entry.payload_snapshot|pprint }}</pre></td><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td></tr>{% empty %}<tr><td colspan="4">No recorded activity for this account.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+{% endblock %}
