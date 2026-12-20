@@ -321,6 +321,87 @@
     <polyline points="${line}" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>`).join("")}`;
   labelsTarget.innerHTML = labels.map((label) => `<span>${label}</span>`).join("");
+
+  // Gmail-style account switcher. Only account identity and historical role are
+  // stored on this browser; passwords and authentication tokens are never saved.
+  const accountSwitcher = document.querySelector("[data-account-switcher]");
+  if (accountSwitcher) {
+    const toggle = accountSwitcher.querySelector("[data-account-switcher-toggle]");
+    const menu = accountSwitcher.querySelector("[data-account-switcher-menu]");
+    const historyList = accountSwitcher.querySelector("[data-account-switcher-history]");
+    const historyKey = "stridelease.accountHistory.v1";
+    const current = {
+      email: accountSwitcher.dataset.accountEmail || "",
+      username: accountSwitcher.dataset.accountUsername || "",
+      name: accountSwitcher.dataset.accountName || "",
+      role: accountSwitcher.dataset.accountRole || "manager",
+      roleLabel: accountSwitcher.dataset.accountRoleLabel || "Property Manager",
+      lastUsed: new Date().toISOString()
+    };
+    const readHistory = () => {
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem(historyKey) || "[]");
+        return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === "object") : [];
+      } catch (_) { return []; }
+    };
+    const identityKey = (item) => `${String(item.email || item.username || "").toLowerCase()}::${item.role || "manager"}`;
+    const history = readHistory();
+    const key = identityKey(current);
+    const previous = history.filter((item) => identityKey(item) !== key);
+    const nextHistory = [current, ...history.filter((item) => identityKey(item) !== key)].slice(0, 8);
+    try { window.localStorage.setItem(historyKey, JSON.stringify(nextHistory)); } catch (_) {}
+
+    if (historyList) {
+      historyList.replaceChildren();
+      if (!previous.length) {
+        const empty = document.createElement("p");
+        empty.className = "account-switcher-empty";
+        empty.textContent = "No other accounts on this device yet.";
+        historyList.append(empty);
+      } else {
+        previous.slice(0, 7).forEach((item) => {
+          const link = document.createElement("a");
+          link.className = "account-switcher-history-item";
+          const email = item.email || item.username || "";
+          const role = ["admin", "tenant", "manager"].includes(item.role) ? item.role : "manager";
+          link.href = `/accounts/login/?account_email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}`;
+          const avatar = document.createElement("span");
+          avatar.className = "account-switcher-avatar";
+          avatar.textContent = String(item.name || email || "?").trim().charAt(0).toUpperCase();
+          const details = document.createElement("span");
+          details.className = "account-switcher-history-copy";
+          const name = document.createElement("strong");
+          name.textContent = item.name || item.username || email;
+          const address = document.createElement("span");
+          address.textContent = email;
+          const roleLabel = document.createElement("small");
+          roleLabel.textContent = item.roleLabel || (role === "admin" ? "Administrator" : role === "tenant" ? "Tenant" : "Property Manager");
+          details.append(name, address, roleLabel);
+          link.append(avatar, details);
+          historyList.append(link);
+        });
+      }
+    }
+    const closeMenu = () => {
+      if (!menu || !toggle) return;
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    };
+    if (toggle && menu) {
+      toggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const opening = menu.hidden;
+        menu.hidden = !opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+      });
+      document.addEventListener("click", (event) => {
+        if (!accountSwitcher.contains(event.target)) closeMenu();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeMenu();
+      });
+    }
+  }
 })();
 
 // Maintenance sheet: show the chosen photo's file name on the "Add photo" button.
