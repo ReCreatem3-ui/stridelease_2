@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load currency_tags %}
+{% block title %}Platform Overview{% endblock %}
+{% block mobile_title %}Admin Overview{% endblock %}
+{% block breadcrumb %}Platform Overview{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">ADMINISTRATION</p><h1>Platform overview</h1><p class="heading-subtitle">A live view of activity across StrideLease.</p></div>
+  {% include "includes/brand_lockup.html" %}
+  <a class="button button-primary" href="/admin/">Open Admin Console</a>
+</div>
+<div class="metric-grid">
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">User accounts</span></div><div class="metric-value">{{ platform_user_count }}</div><div class="metric-foot">Registered accounts</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Properties</span></div><div class="metric-value">{{ platform_property_count }}</div><div class="metric-foot">Across all owners and teams</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Tenants</span></div><div class="metric-value">{{ platform_tenant_count }}</div><div class="metric-foot">Tenant records</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Active leases</span></div><div class="metric-value">{{ platform_active_lease_count }}</div><div class="metric-foot">Current active and expiring leases</div></article>
+</div>
+<div class="metric-grid">
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Rent collected this month</span></div><div class="metric-value">{{ platform_month_collected|money0:user.preferences.currency }}</div><div class="metric-foot">Of {{ platform_expected_rent|money0:user.preferences.currency }} expected monthly rent</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Portfolio occupancy</span></div><div class="metric-value">{{ platform_occupancy }}<small>%</small></div><div class="metric-foot">Based on occupied active lease units</div></article>
+  <article class="metric-card"><div class="metric-top"><span class="metric-label">Open maintenance</span></div><div class="metric-value">{{ platform_open_maintenance_count }}</div><div class="metric-foot">Requests not marked done</div></article>
+</div>
+<div class="dashboard-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Recent properties</h2><p>Latest properties added to the platform</p></div><a class="text-link" href="{% url 'portfolio' %}">View portfolio →</a></div>
+    <div class="expiration-list">
+      {% for property in recent_properties %}
+      <div class="expiration-item"><div class="expiration-copy"><strong>{{ property.name }}</strong><span>{{ property.address }} · {{ property.unit_count }} unit{{ property.unit_count|pluralize }}</span></div><div class="expiration-date"><strong>{{ property.owner|default:"Unassigned" }}</strong><span>Owner</span></div></div>
+      {% empty %}<p class="empty-state">No properties have been added yet.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Open maintenance</h2><p>Latest requests needing attention</p></div><a class="text-link" href="{% url 'maintenance' %}">View requests →</a></div>
+    <div class="expiration-list">
+      {% for item in recent_maintenance %}
+      <div class="expiration-item"><div class="expiration-copy"><strong>{{ item.issue }}</strong><span>{{ item.unit.property.name }} · Unit {{ item.unit.unit_number }}</span></div><div class="expiration-date"><strong>{{ item.get_status_display }}</strong><span>{{ item.get_priority_display }}</span></div></div>
+      {% empty %}<p class="empty-state">No open maintenance requests.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<section class="panel activity-panel">
+  <div class="panel-heading"><div><h2>Platform activity</h2><p>Latest recorded actions across accounts</p></div><a class="text-link" href="{% url 'audit_log' %}">Open audit log →</a></div>
+  <div class="table-scroll"><table class="data-table"><thead><tr><th>ACCOUNT</th><th>ACTION</th><th>DATE</th></tr></thead><tbody>
+  {% for item in recent_activity %}<tr><td>{{ item.user|default:"System" }}</td><td>{{ item.action_type }}</td><td>{{ item.created_at|date:"M j, Y · g:i A" }}</td></tr>{% empty %}<tr><td colspan="3">No activity has been recorded yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
