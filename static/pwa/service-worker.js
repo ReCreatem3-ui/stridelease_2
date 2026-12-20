@@ -1,8 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "stridelease-static-v4";
+const CACHE_NAME = "stridelease-static-v5";
 const STATIC_ASSETS = [
+  "/static/core/fonts.css",
   "/static/core/style.css",
+  "/static/core/dark.css",
+  "/static/core/fonts/inter-latin-wght-normal.woff2",
+  "/static/core/fonts/manrope-latin-wght-normal.woff2",
   "/static/core/app.js",
   "/static/pwa/icon-192.png",
   "/static/core/brand/logo-lockup-sm-color.png",

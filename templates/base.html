@@ -14,10 +14,11 @@
   <link rel="icon" href="{% static 'pwa/favicon-48.png' %}" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
   <title>{% block title %}Stridelease{% endblock %} · Stridelease</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="{% static 'core/fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fonts/manrope-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  <link rel="stylesheet" href="{% static 'core/dark.css' %}">
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}">

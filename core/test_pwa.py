@@ -7,4 +7,4 @@ class ServiceWorkerTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Service-Worker-Allowed"], "/")
-        self.assertIn("stridelease-static-v4", response.content.decode())
+        self.assertIn("stridelease-static-v5", response.content.decode())
