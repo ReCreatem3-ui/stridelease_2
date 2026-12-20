@@ -194,7 +194,9 @@ def dashboard(request):
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         chart_labels.append(first_day.strftime("%b"))
         chart_date_labels.append(first_day.strftime("%B %Y"))
-        chart_values.append(float(total))
+        from .currency import convert_amount
+        chart_amount = convert_amount(total, preferences.currency)
+        chart_values.append(float(chart_amount) if chart_amount is not None else 0.0)
 
     context = {
         "active_page": "dashboard",
