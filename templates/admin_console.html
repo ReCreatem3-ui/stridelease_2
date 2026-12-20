@@ -120,6 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <label>To<input type="date" name="date_to" value="{{ audit_filters.date_to }}"></label>
     <div class="admin-audit-filter-actions"><button class="button button-primary" type="submit">Apply filters</button><a class="button" href="{% url 'admin_console' %}?tab=audit">Clear</a></div>
   </form>
+  <p class="admin-audit-export"><a class="button" href="{% url 'admin_audit_export' %}?audit_q={{ audit_filters.q|urlencode }}&amp;action={{ audit_filters.action|urlencode }}&amp;date_from={{ audit_filters.date_from|urlencode }}&amp;date_to={{ audit_filters.date_to|urlencode }}">Export filtered CSV</a></p>
   <div class="table-scroll"><table class="data-table"><thead><tr><th>ACCOUNT</th><th>ACTION</th><th>DETAILS</th><th>DATE</th></tr></thead><tbody>
   {% for entry in audit_entries %}<tr><td>{{ entry.user|default:"System" }}{% if entry.user and entry.user.email %}<br><small>{{ entry.user.email }}</small>{% endif %}</td><td><strong>{{ entry.action_type }}</strong></td><td><pre class="admin-audit-payload">{{ entry.payload_snapshot|pprint }}</pre></td><td>{{ entry.created_at|date:"M j, Y" }}<br><small>{{ entry.created_at|date:"g:i:s A" }}</small></td></tr>{% empty %}<tr><td colspan="4">No activity matches these filters.</td></tr>{% endfor %}
   </tbody></table></div>
