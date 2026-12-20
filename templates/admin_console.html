@@ -5,12 +5,12 @@
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PLATFORM ADMINISTRATION</p><h1>Admin Console</h1><p class="heading-subtitle">Manage platform accounts and inspect platform-wide records.</p></div></div>
 <nav class="admin-console-tabs" aria-label="Admin Console sections">
-  <a href="{% url 'admin_console' %}?tab=overview">Overview</a>
-  <a href="{% url 'admin_console' %}?tab=accounts">User accounts</a>
-  <a href="{% url 'admin_console' %}?tab=properties">Properties</a>
-  <a href="{% url 'admin_console' %}?tab=roles">Roles &amp; memberships</a>
-  <a href="{% url 'admin_console' %}?tab=audit">Audit activity</a>
-  <a href="{% url 'admin_console' %}?tab=configuration">System configuration</a>
+  <a href="{% url 'admin_console' %}?tab=overview"{% if tab == "overview" %} class="active" aria-current="page"{% endif %}>Overview</a>
+  <a href="{% url 'admin_console' %}?tab=accounts"{% if tab == "accounts" %} class="active" aria-current="page"{% endif %}>User accounts</a>
+  <a href="{% url 'admin_console' %}?tab=properties"{% if tab == "properties" %} class="active" aria-current="page"{% endif %}>Properties</a>
+  <a href="{% url 'admin_console' %}?tab=roles"{% if tab == "roles" %} class="active" aria-current="page"{% endif %}>Roles &amp; memberships</a>
+  <a href="{% url 'admin_console' %}?tab=audit"{% if tab == "audit" %} class="active" aria-current="page"{% endif %}>Audit activity</a>
+  <a href="{% url 'admin_console' %}?tab=configuration"{% if tab == "configuration" %} class="active" aria-current="page"{% endif %}>System configuration</a>
 </nav>
 {% if tab == "overview" %}
 <div class="metric-grid">
