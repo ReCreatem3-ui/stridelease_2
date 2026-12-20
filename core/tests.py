@@ -1147,4 +1147,5 @@ class AdminAccountSafetyTests(TestCase):
         )
         self.client.force_login(inactive_admin)
         response = self.client.get(reverse("admin_console"))
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
