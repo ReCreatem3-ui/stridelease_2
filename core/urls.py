@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.landing, name="home"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("admin-console/", admin_views.console, name="admin_console"),
+    path("admin-console/audit/export/", admin_views.export_audit_csv, name="admin_audit_export"),
     path("admin-console/accounts/<int:user_id>/", admin_views.account_detail, name="admin_account_detail"),
     path("admin-console/properties/<int:property_id>/", admin_views.property_detail, name="admin_property_detail"),
     path("admin-console/accounts/<int:user_id>/status/", admin_views.set_account_status, name="admin_account_status"),
