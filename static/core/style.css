@@ -2149,3 +2149,9 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-console-page .admin-announcement-heading { flex-direction:column; }
   .admin-console-page .admin-announcement-manager { padding:13px; }
 }
+
+/* Administrator overview metric drill-down links */
+.admin-console-page .metric-drilldown-link { color: inherit; text-decoration: none; }
+.admin-console-page .metric-drilldown-link:hover, .admin-console-page .metric-drilldown-link:focus-visible { color: var(--accent, #2563eb); text-decoration: underline; }
+.admin-console-page .metric-drilldown-action { display: inline-block; margin-top: 0.35rem; font-size: 0.82rem; font-weight: 600; text-decoration: none; color: var(--accent, #2563eb); }
+.admin-console-page .metric-drilldown-action:hover, .admin-console-page .metric-drilldown-action:focus-visible { text-decoration: underline; }
