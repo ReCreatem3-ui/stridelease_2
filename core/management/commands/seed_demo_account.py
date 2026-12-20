@@ -1,3 +1,4 @@
+import calendar
 import os
 from datetime import timedelta
 from decimal import Decimal
@@ -8,18 +9,40 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import (
-    ActionLog,
-    Expense,
-    Lease,
-    MaintenanceHistory,
-    MaintenanceRequest,
-    Payment,
-    Property,
-    RenewalNotice,
-    Tenant,
-    Unit,
-    UserPreference,
+    ActionLog, Expense, Lease, MaintenanceHistory, MaintenanceRequest,
+    Payment, Property, RenewalNotice, Tenant, Unit, UserPreference,
 )
+
+
+TENANTS = [
+    ("Northstar Design Studio", "Jamie Cruz"),
+    ("Mira Santos", "Mira Santos"),
+    ("Brightline Consulting", "Noah Reyes"),
+    ("Harbor Creative Co.", "Avery Lim"),
+    ("Summit Analytics", "Taylor Garcia"),
+    ("Willow & Co.", "Jordan Dela Cruz"),
+    ("Metroline Services", "Casey Mendoza"),
+    ("Juniper Architecture", "Riley Navarro"),
+    ("Copperline Logistics", "Morgan Flores"),
+    ("Blue Oak Learning Center", "Drew Villanueva"),
+    ("Solstice Wellness", "Cameron Bautista"),
+    ("Evergreen Legal Group", "Quinn Ramos"),
+    ("Paper Plane Media", "Skyler Castillo"),
+    ("CivicWorks Foundation", "Reese Aquino"),
+    ("Lighthouse Dental Studio", "Parker Dominguez"),
+    ("Daybreak Foods", "Emerson Santiago"),
+    ("Atlas Creative Lab", "Rowan Mercado"),
+    ("Silver Fern Trading", "Finley Torres"),
+    ("Kindred Accounting", "Hayden Garcia"),
+    ("Westbridge Review Center", "Dakota Lim"),
+    ("Mosaic Home Concepts", "Alexis Rivera"),
+    ("Redwood Digital", "Kendall Reyes"),
+]
+
+
+def month_start(today, months_ago):
+    index = today.year * 12 + today.month - 1 - months_ago
+    return today.replace(year=index // 12, month=index % 12 + 1, day=1)
 
 
 class Command(BaseCommand):
@@ -42,18 +65,16 @@ class Command(BaseCommand):
             )
 
         User = get_user_model()
-        username = "stridelease-demo"
-        email = "demo@stridelease.local"
         user, created = User.objects.get_or_create(
-            username=username,
+            username="stridelease-demo",
             defaults={
-                "email": email,
+                "email": "demo@stridelease.local",
                 "first_name": "Alex",
                 "last_name": "Morgan",
                 "is_active": True,
             },
         )
-        user.email = email
+        user.email = "demo@stridelease.local"
         user.first_name = "Alex"
         user.last_name = "Morgan"
         user.is_active = True
@@ -61,158 +82,160 @@ class Command(BaseCommand):
         user.save()
 
         today = timezone.localdate()
-        prop, _ = Property.objects.update_or_create(
-            owner=user,
-            name="Cedar Grove Residences",
-            defaults={"address": "18 Cedar Avenue, Quezon City"},
-        )
-        units_data = [
-            ("101", "1", 820, "OCCUPIED", "18500.00"),
-            ("102", "1", 760, "OCCUPIED", "17200.00"),
-            ("103", "1", 790, "OCCUPIED", "17800.00"),
-            ("104", "1", 805, "VACANT", "18000.00"),
-            ("201", "2", 910, "OCCUPIED", "21000.00"),
-            ("202", "2", 880, "OCCUPIED", "20500.00"),
-            ("203", "2", 895, "EXPIRING", "21500.00"),
-            ("204", "2", 870, "OCCUPIED", "19800.00"),
-            ("301", "3", 1050, "EXPIRING", "24500.00"),
-            ("302", "3", 990, "OCCUPIED", "23200.00"),
-            ("303", "3", 1010, "OCCUPIED", "23800.00"),
-            ("304", "3", 970, "OCCUPIED", "22500.00"),
+        property_specs = [
+            ("Cedar Grove Residences", "18 Cedar Avenue, Quezon City"),
+            ("Maple Heights Apartments", "42 Maple Street, Quezon City"),
         ]
-        units = {}
-        for number, floor, area, status, rent in units_data:
-            unit, _ = Unit.objects.update_or_create(
-                property=prop,
-                unit_number=number,
-                defaults={
-                    "floor": floor,
-                    "sq_ft": area,
-                    "monthly_rent": Decimal(rent),
-                    "status": status,
-                },
+        properties = {}
+        for name, address in property_specs:
+            prop, _ = Property.objects.update_or_create(
+                owner=user, name=name, defaults={"address": address}
             )
-            units[number] = unit
+            properties[name] = prop
 
-        tenants_data = [
-            ("Northstar Design Studio", "Jamie Cruz", "jamie.cruz@example.test", "+63 917 555 0101"),
-            ("Mira Santos", "Mira Santos", "mira.santos@example.test", "+63 917 555 0102"),
-            ("Brightline Consulting", "Noah Reyes", "noah.reyes@example.test", "+63 917 555 0103"),
-            ("Harbor Creative Co.", "Avery Lim", "avery.lim@example.test", "+63 917 555 0104"),
-            ("Summit Analytics", "Taylor Garcia", "taylor.garcia@example.test", "+63 917 555 0105"),
-            ("Willow & Co.", "Jordan Dela Cruz", "jordan.delacruz@example.test", "+63 917 555 0106"),
-            ("Metroline Services", "Casey Mendoza", "casey.mendoza@example.test", "+63 917 555 0107"),
-        ]
+        units = {}
+        leases = []
         tenants = {}
-        for company, contact, tenant_email, phone in tenants_data:
+        for index, (company, contact) in enumerate(TENANTS):
+            tenant_email = f"tenant{index + 1:02d}@example.test"
             tenant, _ = Tenant.objects.update_or_create(
                 owner=user,
                 company_name=company,
-                defaults={"contact_name": contact, "email": tenant_email, "phone": phone},
+                defaults={
+                    "contact_name": contact,
+                    "email": tenant_email,
+                    "phone": f"+63 917 555 {index + 101:04d}",
+                },
             )
             tenants[company] = tenant
 
-        lease_specs = [
-            ("101", "Northstar Design Studio", 30, 335, "18500.00", "ACTIVE"),
-            ("102", "Mira Santos", 75, 440, "17200.00", "ACTIVE"),
-            ("103", "Brightline Consulting", 120, 485, "17800.00", "ACTIVE"),
-            ("201", "Harbor Creative Co.", 15, 350, "21000.00", "ACTIVE"),
-            ("202", "Summit Analytics", 95, 270, "20500.00", "ACTIVE"),
-            ("203", "Willow & Co.", 65, 15, "21500.00", "EXPIRING_SOON"),
-            ("204", "Metroline Services", 45, 120, "19800.00", "ACTIVE"),
-            ("301", "Northstar Design Studio", 95, 45, "24500.00", "EXPIRING_SOON"),
-            ("302", "Mira Santos", 65, 300, "23200.00", "ACTIVE"),
-            ("303", "Brightline Consulting", 45, 320, "23800.00", "ACTIVE"),
-            ("304", "Harbor Creative Co.", 30, 95, "22500.00", "ACTIVE"),
-        ]
-        leases = {}
-        for unit_no, tenant_name, start_ago, end_ahead, rent, status in lease_specs:
-            lease, _ = Lease.objects.update_or_create(
-                unit=units[unit_no],
-                defaults={
-                    "tenant": tenants[tenant_name],
-                    "start_date": today - timedelta(days=start_ago),
-                    "end_date": today + timedelta(days=end_ahead),
-                    "monthly_rent": Decimal(rent),
-                    "cam_share_pct": Decimal("5.00"),
-                    "status": status,
-                },
-            )
-            leases[unit_no] = lease
+        for property_index, (property_name, prop) in enumerate(properties.items()):
+            for local_index in range(12):
+                number = f"{(property_index + 1) * 100 + local_index + 1}"
+                rent = Decimal(17500 + (property_index * 12 + local_index) * 450)
+                vacant = local_index == 11
+                expiring = local_index == 5
+                unit, _ = Unit.objects.update_or_create(
+                    property=prop,
+                    unit_number=number,
+                    defaults={
+                        "floor": str(local_index // 4 + 1),
+                        "sq_ft": 650 + local_index * 28 + property_index * 35,
+                        "monthly_rent": rent,
+                        "status": (
+                            Unit.Status.VACANT if vacant else
+                            Unit.Status.EXPIRING if expiring else
+                            Unit.Status.OCCUPIED
+                        ),
+                    },
+                )
+                units[number] = unit
 
-        stale_tenants = Tenant.objects.filter(
-            owner=user,
-            company_name__in=[
-                "Cobalt Media",
-                "Greenfield Partners",
-                "Pinecrest Trading",
-                "Studio Eleven",
-            ],
-        )
-        if stale_tenants.filter(leases__isnull=False).exists():
-            raise CommandError(
-                "An obsolete demo tenant has linked leases; remove those links before refreshing the demo data."
-            )
-        stale_tenants.delete()
+                if vacant:
+                    continue
 
-        # A recent sample payment for each leased unit.
-        payment_specs = [
-            ("101", 3, "18500.00", "PAID", "Monthly rent received · bank transfer"),
-            ("102", 2, "17200.00", "PAID", "Monthly rent received · e-wallet"),
-            ("103", 1, "17800.00", "PAID", "Monthly rent received · bank transfer"),
-            ("201", 4, "21000.00", "PAID", "Monthly rent received · bank transfer"),
-            ("202", 2, "20500.00", "PAID", "Monthly rent received · e-wallet"),
-            ("203", 0, "21500.00", "PENDING", "Upcoming rent payment"),
-            ("204", 5, "19800.00", "OVERDUE", "Rent payment awaiting follow-up"),
-            ("301", 2, "24500.00", "PAID", "Monthly rent received · bank transfer"),
-            ("302", 1, "23200.00", "PAID", "Monthly rent received · e-wallet"),
-            ("303", 0, "23800.00", "PENDING", "Upcoming rent payment"),
-            ("304", 3, "22500.00", "PAID", "Monthly rent received · bank transfer"),
-        ]
-        for unit_no, days_ago, amount, status, note in payment_specs:
-            Payment.objects.update_or_create(
-                lease=leases[unit_no],
-                notes=note,
-                defaults={
-                    "payment_date": today - timedelta(days=days_ago),
-                    "amount": Decimal(amount),
-                    "status": status,
-                },
-            )
+                tenant_index = property_index * 11 + local_index
+                company, _contact = TENANTS[tenant_index]
+                start_ago = 420 + tenant_index * 7
+                end_ahead = 25 + (tenant_index * 31) % 520
+                status = (
+                    Lease.Status.EXPIRING_SOON
+                    if end_ahead <= 90 else Lease.Status.ACTIVE
+                )
+                lease, _ = Lease.objects.update_or_create(
+                    unit=unit,
+                    defaults={
+                        "tenant": tenants[company],
+                        "start_date": today - timedelta(days=start_ago),
+                        "end_date": today + timedelta(days=end_ahead),
+                        "monthly_rent": rent,
+                        "cam_share_pct": Decimal("5.00"),
+                        "status": status,
+                    },
+                )
+                leases.append((lease, tenant_index))
 
-        expense_specs = [
-            (3, "UTILITIES", "2450.00", "Common-area electricity"),
-            (2, "CLEANING", "1800.00", "Shared-area cleaning service"),
-            (1, "MAINTENANCE", "3200.00", "Water pump inspection and servicing"),
+        # Replace only demo-owned ledger rows so repeated runs stay deterministic.
+        Payment.objects.filter(lease__unit__property__owner=user).delete()
+        Expense.objects.filter(property__owner=user).delete()
+
+        payment_count = 0
+        for lease, tenant_index in leases:
+            for months_ago in range(11, -1, -1):
+                first = month_start(today, months_ago)
+                last_day = calendar.monthrange(first.year, first.month)[1]
+                is_current = months_ago == 0
+
+                if is_current:
+                    cycle = tenant_index % 6
+                    status = (
+                        Payment.Status.PENDING if cycle == 3 else
+                        Payment.Status.OVERDUE if cycle == 4 else
+                        Payment.Status.PAID
+                    )
+                    amount = lease.monthly_rent
+                    if cycle == 5:
+                        amount = (lease.monthly_rent / Decimal("2")).quantize(Decimal("0.01"))
+                    day = min(26 if status == Payment.Status.PENDING else 10, last_day)
+                    if status == Payment.Status.PAID:
+                        day = min(today.day, day)
+                else:
+                    # A few late historical receipts make the ledger less uniform.
+                    status = (
+                        Payment.Status.OVERDUE
+                        if (tenant_index + months_ago) % 17 == 0
+                        else Payment.Status.PAID
+                    )
+                    amount = lease.monthly_rent
+                    day = min(8 + tenant_index % 12, last_day)
+
+                payment_date = first + timedelta(days=day - 1)
+                note = f"Demo rent {first:%Y-%m} · {lease.unit.property.name}"
+                Payment.objects.create(
+                    lease=lease,
+                    payment_date=payment_date,
+                    amount=amount,
+                    status=status,
+                    notes=note,
+                )
+                payment_count += 1
+
+        expense_categories = [
+            Expense.Category.UTILITIES,
+            Expense.Category.CLEANING,
+            Expense.Category.MAINTENANCE,
+            Expense.Category.INSURANCE,
         ]
-        for days_ago, category, amount, note in expense_specs:
-            Expense.objects.update_or_create(
-                property=prop,
-                expense_date=today - timedelta(days=days_ago),
-                category=category,
-                notes=note,
-                defaults={"unit": None, "amount": Decimal(amount)},
-            )
+        for property_index, prop in enumerate(properties.values()):
+            for months_ago in range(11, -1, -1):
+                first = month_start(today, months_ago)
+                for category_index, category in enumerate(expense_categories[:3]):
+                    amount = Decimal(1600 + property_index * 550 + months_ago * 35 + category_index * 420)
+                    Expense.objects.create(
+                        property=prop,
+                        unit=None,
+                        category=category,
+                        expense_date=first + timedelta(days=min(4 + category_index * 7, 26)),
+                        amount=amount,
+                        notes=f"Demo {category.lower()} expense · {first:%b %Y}",
+                    )
 
         maintenance_specs = [
-            ("201", "Air-conditioning preventive service", "NORMAL",
-             "Planned maintenance visit: " + (today + timedelta(days=2)).isoformat()
-             + ". Inspect filters and test cooling performance.", "OPEN"),
-            ("102", "Bathroom exhaust fan replacement", "NORMAL",
-             "Parts are ready. Planned maintenance visit: "
-             + (today + timedelta(days=4)).isoformat() + ".", "IN_PROGRESS"),
-            ("101", "Kitchen sink leak", "URGENT",
-             "Tenant reported a slow leak beneath the sink. Please inspect and repair.", "OPEN"),
-            ("203", "Balcony drain cleaning", "LOW",
-             "Planned maintenance visit: " + (today + timedelta(days=6)).isoformat()
-             + ". Clear debris and test drainage.", "OPEN"),
-            ("301", "Hallway lighting inspection", "LOW",
-             "Completed sample request for maintenance-history demonstration.", "DONE"),
-            ("302", "Water pressure check", "NORMAL",
-             "Completed sample plumbing inspection.", "DONE"),
+            ("101", "Kitchen sink leak", "URGENT", "Tenant reported a slow leak beneath the sink. Plumber scheduled for inspection.", "OPEN"),
+            ("102", "Bathroom exhaust fan replacement", "NORMAL", "Replacement part received; technician visit confirmed.", "IN_PROGRESS"),
+            ("103", "Air-conditioning preventive service", "NORMAL", "Quarterly filter cleaning and cooling performance check.", "DONE"),
+            ("104", "Window latch adjustment", "LOW", "Adjusted latch and verified secure closing.", "DONE"),
+            ("105", "Water heater inspection", "NORMAL", "Intermittent hot-water issue reported by tenant.", "OPEN"),
+            ("106", "Balcony drain cleaning", "LOW", "Routine drain clearing before the rainy season.", "IN_PROGRESS"),
+            ("201", "Hallway lighting repair", "NORMAL", "Replaced two corridor fixtures and tested the circuit.", "DONE"),
+            ("202", "Water pressure check", "NORMAL", "Checked riser pressure and cleaned faucet aerators.", "DONE"),
+            ("203", "Ceiling paint touch-up", "LOW", "Touch-up requested after a minor plumbing repair.", "OPEN"),
+            ("204", "Smoke detector battery", "URGENT", "Low-battery alert; replacement and test required.", "IN_PROGRESS"),
+            ("205", "Door closer adjustment", "LOW", "Adjusted common-area door closer.", "DONE"),
+            ("206", "Air-conditioning noise", "NORMAL", "Technician to inspect indoor unit vibration.", "OPEN"),
         ]
         for unit_no, issue, priority, details, status in maintenance_specs:
-            item, created_request = MaintenanceRequest.objects.update_or_create(
+            item, _ = MaintenanceRequest.objects.update_or_create(
                 unit=units[unit_no],
                 issue=issue,
                 defaults={"priority": priority, "details": details, "status": status},
@@ -234,15 +257,19 @@ class Command(BaseCommand):
                     note="Sample progress update for demonstration.",
                 )
 
-        # Ensure a single visible renewal reminder for the lease nearing expiry.
-        RenewalNotice.objects.get_or_create(
-            lease=leases["203"],
-            sent_at__isnull=True,
-            defaults={
-                "action_type": "renewal_reminder",
-                "payload_snapshot": {"demo": True, "note": "Sample upcoming renewal reminder."},
-            },
-        )
+        for lease, _tenant_index in leases:
+            if lease.status == Lease.Status.EXPIRING_SOON:
+                RenewalNotice.objects.get_or_create(
+                    lease=lease,
+                    sent_at__isnull=True,
+                    defaults={
+                        "action_type": "renewal_reminder",
+                        "payload_snapshot": {
+                            "demo": True,
+                            "note": "Sample upcoming renewal reminder.",
+                        },
+                    },
+                )
 
         UserPreference.objects.update_or_create(
             user=user,
@@ -252,13 +279,16 @@ class Command(BaseCommand):
                 "in_app_notifications": True,
                 "lease_expiry_alerts": True,
                 "overdue_rent_alerts": True,
+                "payment_received_alerts": True,
                 "maintenance_updates": True,
+                "vacancy_alerts": True,
+                "onboarding_completed": True,
             },
         )
         ActionLog.objects.get_or_create(
             user=user,
             action_type="demo.account_seeded",
-            payload_snapshot={"property": prop.name, "sample": True},
+            payload_snapshot={"properties": list(properties), "sample": True},
         )
 
         self.stdout.write(self.style.SUCCESS(
@@ -268,5 +298,5 @@ class Command(BaseCommand):
         self.stdout.write("Username: stridelease-demo")
         self.stdout.write("Email: demo@stridelease.local")
         self.stdout.write("Password: the value supplied through STRIDELEASE_DEMO_PASSWORD / --password")
-        self.stdout.write("Sample property: Cedar Grove Residences (12 units, 7 tenants, 11 leases)")
-        self.stdout.write("Activity: rent payments and expenses across the last 3 days; maintenance requests and history.")
+        self.stdout.write("Sample portfolio: 2 properties, 24 units, 22 tenants, 22 active leases.")
+        self.stdout.write(f"Activity: {payment_count} monthly rent records across 12 months, plus 72 expenses and 12 maintenance requests.")
