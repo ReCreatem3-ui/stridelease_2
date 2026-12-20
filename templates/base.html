@@ -88,7 +88,7 @@
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="desktop-sidebar-logout" type="submit"><span aria-hidden="true">↪</span> Sign out</button></form>
     </div>
     <div class="sidebar-bottom mobile-drawer-footer">
-      <span class="drawer-help">◉　Help &amp; Support</span>
+      {% if platform_support_email %}<a class="drawer-help" href="mailto:{{ platform_support_email }}">◉　Help &amp; Support</a>{% else %}<span class="drawer-help">◉　Help &amp; Support</span>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="drawer-logout" type="submit">↪　Log Out</button></form>
     </div>
   </aside>
@@ -112,6 +112,7 @@
       </div>
     </header>
     <section class="page-content">
+      {% if platform_announcement %}<aside class="platform-announcement" role="status"><span class="platform-announcement-label">Platform announcement</span><p>{{ platform_announcement }}</p></aside>{% endif %}
       {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
       {% block content %}{% endblock %}
     </section>
