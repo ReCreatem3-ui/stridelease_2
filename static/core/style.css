@@ -2216,3 +2216,27 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
 }
 body[data-theme="dark"] .account-switcher-menu { color:var(--text,#e5edf8); background:var(--surface,#172337); border-color:var(--line,#334155); }
 body[data-theme="dark"] .account-switcher-history-item:hover { background:rgba(148,163,184,.12); }
+
+
+/* Interactive cash-flow chart scrubber */
+.chart-wrap { position:relative; touch-action:pan-y; }
+.chart-wrap svg { overflow:visible; }
+.cash-chart-point { transition:r .12s ease, fill .12s ease; }
+.cash-chart-tooltip {
+  position:absolute; z-index:4; display:grid; gap:4px; min-width:132px;
+  padding:9px 11px; border:1px solid #dce5f2; border-radius:9px;
+  color:#172337; background:#fff; box-shadow:0 8px 24px rgba(15,23,42,.16);
+  pointer-events:none; font-variant-numeric:tabular-nums;
+}
+.cash-chart-tooltip[hidden] { display:none; }
+.cash-chart-tooltip strong { font-size:11px; font-weight:700; }
+.cash-chart-tooltip span { color:#315f9f; font-size:12px; font-weight:750; }
+.chart-interaction-hint { margin:5px 0 8px; color:#8490a2; font-size:10px; }
+body[data-theme="dark"] { --chart-grid:var(--d-line); }
+body[data-theme="dark"] .cash-chart-tooltip {
+  color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2);
+  box-shadow:0 10px 28px rgba(0,0,0,.42);
+}
+body[data-theme="dark"] .cash-chart-tooltip strong { color:var(--d-t1); }
+body[data-theme="dark"] .cash-chart-tooltip span { color:var(--d-acc2); }
+body[data-theme="dark"] .chart-interaction-hint { color:var(--d-t3); }

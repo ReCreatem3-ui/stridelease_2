@@ -376,17 +376,16 @@
   const chart = document.getElementById("cash-chart");
   const labelsTarget = document.getElementById("chart-labels");
   const labelsNode = document.getElementById("chart-label-data");
+  const datesNode = document.getElementById("chart-date-label-data");
   const valuesNode = document.getElementById("chart-value-data");
-  if (!chart || !labelsTarget || !labelsNode || !valuesNode) return;
+  const chartWrap = document.querySelector("[data-cash-chart-wrap]");
+  const tooltip = document.getElementById("cash-chart-tooltip");
+  if (!chart || !labelsTarget || !labelsNode || !valuesNode || !datesNode || !chartWrap || !tooltip) return;
 
   const labels = JSON.parse(labelsNode.textContent);
+  const dates = JSON.parse(datesNode.textContent);
   const values = JSON.parse(valuesNode.textContent);
-  const width = 700;
-  const height = 190;
-  const left = 8;
-  const right = 692;
-  const top = 14;
-  const bottom = 164;
+  const width = 700, height = 190, left = 8, right = 692, top = 14, bottom = 164;
   const max = Math.max(...values, 1) * 1.18;
   const points = values.map((value, index) => {
     const x = left + (labels.length < 2 ? 0 : (right - left) * index / (labels.length - 1));
@@ -394,14 +393,64 @@
     return [x, y];
   });
   const line = points.map((point) => point.join(",")).join(" ");
-  const area = `${left},${bottom} ${line} ${right},${bottom}`;
-  chart.innerHTML = `
-    <defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-    ${[0, 1, 2].map((row) => `<line x1="${left}" y1="${top + row * (bottom - top) / 2}" x2="${right}" y2="${top + row * (bottom - top) / 2}" stroke="#edf1f7" stroke-dasharray="4 5"/>`).join("")}
-    <polygon points="${area}" fill="url(#cash-fill)"/>
-    <polyline points="${line}" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>`).join("")}`;
-  labelsTarget.innerHTML = labels.map((label) => `<span>${label}</span>`).join("");
+  const area = left + "," + bottom + " " + line + " " + right + "," + bottom;
+  chart.innerHTML =
+    '<defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>' +
+    [0,1,2].map((row) => '<line x1="' + left + '" y1="' + (top + row * (bottom-top)/2) + '" x2="' + right + '" y2="' + (top + row * (bottom-top)/2) + '" stroke="var(--chart-grid, #edf1f7)" stroke-dasharray="4 5"/>').join("") +
+    '<polygon points="' + area + '" fill="url(#cash-fill)"/>' +
+    '<polyline points="' + line + '" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<line data-chart-guide x1="' + (points[0]?.[0] || left) + '" y1="' + top + '" x2="' + (points[0]?.[0] || left) + '" y2="' + bottom + '" stroke="#3b82f6" stroke-opacity=".55" stroke-dasharray="3 4" visibility="hidden"/>' +
+    points.map(([x,y],index) => '<circle data-chart-point="' + index + '" cx="' + x + '" cy="' + y + '" r="4.5" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>').join("") +
+    '<rect data-chart-hit-area x="' + left + '" y="' + top + '" width="' + (right-left) + '" height="' + (bottom-top) + '" fill="transparent" style="cursor:crosshair;touch-action:pan-y"/>';
+  labelsTarget.innerHTML = labels.map((label) => '<span>' + label + '</span>').join("");
+
+  const currency = document.body.dataset.currency || "PHP";
+  const formatter = new Intl.NumberFormat(undefined, {style:"currency",currency:currency,maximumFractionDigits:2});
+  const dateNode = tooltip.querySelector("[data-chart-tooltip-date]");
+  const amountNode = tooltip.querySelector("[data-chart-tooltip-amount]");
+  const guide = chart.querySelector("[data-chart-guide]");
+  const hitArea = chart.querySelector("[data-chart-hit-area]");
+  let selectedIndex = 0;
+  const selectPoint = (index) => {
+    if (!points.length) return;
+    selectedIndex = Math.max(0, Math.min(points.length - 1, index));
+    const point = points[selectedIndex], x = point[0], y = point[1];
+    chart.querySelectorAll("[data-chart-point]").forEach((node, nodeIndex) => {
+      node.setAttribute("r", nodeIndex === selectedIndex ? "7" : "4.5");
+      node.setAttribute("fill", nodeIndex === selectedIndex ? "#3b82f6" : "#fff");
+      node.setAttribute("stroke", nodeIndex === selectedIndex ? "#fff" : "#3b82f6");
+    });
+    guide.setAttribute("x1", x); guide.setAttribute("x2", x); guide.setAttribute("visibility", "visible");
+    dateNode.textContent = dates[selectedIndex] || labels[selectedIndex];
+    amountNode.textContent = formatter.format(Number(values[selectedIndex] || 0));
+    tooltip.hidden = false;
+    const rect = chartWrap.getBoundingClientRect();
+    const tipWidth = Math.min(180, rect.width - 16);
+    const tipLeft = Math.max(8, Math.min(rect.width - tipWidth - 8, (x / width) * rect.width - tipWidth / 2));
+    tooltip.style.left = tipLeft + "px";
+    tooltip.style.top = Math.max(2, (y / height) * rect.height - 62) + "px";
+  };
+  const nearestIndex = (clientX) => {
+    const rect = chart.getBoundingClientRect();
+    const svgX = ((clientX - rect.left) / rect.width) * width;
+    return points.reduce((best,indexPoint,index) =>
+      Math.abs(indexPoint[0] - svgX) < Math.abs(points[best][0] - svgX) ? index : best, 0);
+  };
+  hitArea.addEventListener("pointerdown", (event) => {
+    hitArea.setPointerCapture?.(event.pointerId);
+    selectPoint(nearestIndex(event.clientX));
+  });
+  hitArea.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse" || event.buttons || event.pressure > 0) selectPoint(nearestIndex(event.clientX));
+  });
+  hitArea.addEventListener("pointerup", (event) => selectPoint(nearestIndex(event.clientX)));
+  chart.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault(); selectPoint(selectedIndex + (event.key === "ArrowRight" ? 1 : -1));
+    } else if (event.key === "Home") { event.preventDefault(); selectPoint(0); }
+    else if (event.key === "End") { event.preventDefault(); selectPoint(points.length - 1); }
+  });
+  selectPoint(0);
 
 
 })();

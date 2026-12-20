@@ -40,9 +40,14 @@
   <section class="panel cash-panel">
     <div class="panel-heading"><div><h2>Cash flow</h2><p>Rent collected over the last 6 months</p></div><a class="text-link" href="{% url 'records' 'payments' %}">View ledger <span>→</span></a></div>
     <div class="chart-summary"><strong>{{ monthly_collected|money:user.preferences.currency }}</strong><span>Collected this month</span></div>
-    <div class="chart-wrap"><svg id="cash-chart" viewBox="0 0 700 190" preserveAspectRatio="none" role="img" aria-label="Six month rent collection trend"></svg></div>
+    <div class="chart-wrap" data-cash-chart-wrap>
+      <svg id="cash-chart" viewBox="0 0 700 190" preserveAspectRatio="none" role="group" aria-label="Interactive six month rent collection chart" tabindex="0"></svg>
+      <div class="cash-chart-tooltip" id="cash-chart-tooltip" role="status" aria-live="polite" hidden><strong data-chart-tooltip-date></strong><span data-chart-tooltip-amount></span></div>
+    </div>
+    <p class="chart-interaction-hint">Drag across the chart or use the arrow keys to explore each month.</p>
     <div class="chart-labels" id="chart-labels"></div>
     {{ chart_labels|json_script:"chart-label-data" }}
+    {{ chart_date_labels|json_script:"chart-date-label-data" }}
     {{ chart_values|json_script:"chart-value-data" }}
   </section>
   <section class="panel expiring-panel">
