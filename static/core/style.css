@@ -1824,3 +1824,28 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
 @media(max-width:760px) {
   .desktop-sidebar-actions { display:none; }
 }
+
+
+/* Admin Console remains visible to every role, but is clearly restricted for non-admins. */
+.nav-link-disabled { opacity:.58; cursor:default; }
+.admin-only-status {
+  margin-left:auto;
+  padding:3px 6px;
+  border:1px solid currentColor;
+  border-radius:5px;
+  color:#8995a8;
+  font-size:9px;
+  font-weight:650;
+  line-height:1.2;
+  letter-spacing:.1px;
+  white-space:nowrap;
+}
+.desktop-admin-console.nav-link-disabled { color:#78859a; }
+.desktop-admin-console.nav-link-disabled:hover { color:#78859a; background:transparent; }
+@media (min-width:761px) {
+  .mobile-admin-console { display:none !important; }
+}
+@media (max-width:760px) {
+  .mobile-admin-console.nav-link-disabled { opacity:.68; }
+  .mobile-admin-console .admin-only-status { color:#8a95a6; border-color:#cbd2dc; }
+}
