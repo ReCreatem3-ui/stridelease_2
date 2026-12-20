@@ -41,6 +41,19 @@ class DataStructureTests(TestCase):
         self.assertIsNone(queue.dequeue())
 
 
+class LandingPageTests(TestCase):
+    def test_homepage_is_public_and_links_to_login(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "MADE CLEARER")
+        self.assertContains(response, reverse("login"))
+        self.assertGreaterEqual(
+            response.content.count(f'href="{reverse("login")}"'.encode()),
+            2,
+        )
+
+
 class DashboardTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="manager", password="safe-test-password")

@@ -13,7 +13,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/` and create an account from the sign-in page, or sign in with the superuser account. Each account sees only its own portfolio. Use **Switch account** in the sidebar or top bar to sign out and return to sign-in. The application uses SQLite locally; Django’s database setting can be changed when moving to PostgreSQL.
+Open `http://127.0.0.1:8000/` to view the public introduction. Select **Log In** or **Get Started** to open the sign-in page, where you can create an account or sign in with the superuser account. Each account sees only its own portfolio. Use **Switch account** in the sidebar or top bar to sign out and return to sign-in. The application uses SQLite locally; Django’s database setting can be changed when moving to PostgreSQL.
 
 ## Deploy to Render
 

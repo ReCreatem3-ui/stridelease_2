@@ -29,6 +29,10 @@ RECORD_CONFIG = {
 }
 
 
+def landing(request):
+    return render(request, "landing.html")
+
+
 def owned_records(kind, user):
     properties = accessible_properties(user)
     return {

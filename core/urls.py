@@ -5,7 +5,8 @@ from . import views, team_views
 
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views.landing, name="home"),
+    path("dashboard/", views.dashboard, name="dashboard"),
     path("onboarding/", views.onboarding, name="onboarding"),
     path("documents/", views.documents, name="documents"),
     path("teams/", team_views.teams, name="teams"),
