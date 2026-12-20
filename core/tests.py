@@ -1035,3 +1035,79 @@ class AdminPropertyOversightTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Under platform review")
         self.assertContains(response, "property-oversight-admin")
+
+
+class AdminAnnouncementManagementTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="announcement-admin", password="safe-test-password", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+    def _configuration_payload(self, **overrides):
+        payload = {
+            "support_email": "support@example.test",
+            "default_currency": "PHP",
+            "default_lease_duration": "12",
+            "default_maintenance_priority": "NORMAL",
+            "announcement_message": "Scheduled maintenance tonight.",
+        }
+        payload.update(overrides)
+        return payload
+
+    def test_admin_can_publish_announcement_and_audit_previous_and_new_values(self):
+        from .models import PlatformConfiguration
+        config = PlatformConfiguration.objects.create(
+            announcement_enabled=False, announcement_message="Old notice",
+        )
+        response = self.client.post(
+            reverse("admin_platform_configuration"),
+            self._configuration_payload(announcement_enabled="on"),
+        )
+        self.assertRedirects(response, reverse("admin_console") + "?tab=configuration")
+        config.refresh_from_db()
+        self.assertTrue(config.announcement_enabled)
+        self.assertEqual(config.announcement_message, "Scheduled maintenance tonight.")
+        log = ActionLog.objects.get(action_type="admin.platform_configuration_updated")
+        self.assertEqual(log.payload_snapshot["previous_announcement"]["message"], "Old notice")
+        self.assertEqual(log.payload_snapshot["announcement_message"], "Scheduled maintenance tonight.")
+
+    def test_admin_cannot_enable_an_empty_announcement(self):
+        from .models import PlatformConfiguration
+        config = PlatformConfiguration.objects.create(
+            announcement_enabled=False, announcement_message="Existing draft",
+        )
+        response = self.client.post(
+            reverse("admin_platform_configuration"),
+            self._configuration_payload(announcement_enabled="on", announcement_message="   "),
+        )
+        self.assertRedirects(response, reverse("admin_console") + "?tab=configuration")
+        config.refresh_from_db()
+        self.assertFalse(config.announcement_enabled)
+        self.assertEqual(config.announcement_message, "Existing draft")
+        self.assertFalse(ActionLog.objects.filter(action_type="admin.platform_configuration_updated").exists())
+
+    def test_admin_can_unpublish_without_deleting_saved_message(self):
+        from .models import PlatformConfiguration
+        config = PlatformConfiguration.objects.create(
+            announcement_enabled=True, announcement_message="Keep this draft",
+        )
+        response = self.client.post(
+            reverse("admin_platform_configuration"),
+            self._configuration_payload(announcement_message="Keep this draft"),
+        )
+        self.assertRedirects(response, reverse("admin_console") + "?tab=configuration")
+        config.refresh_from_db()
+        self.assertFalse(config.announcement_enabled)
+        self.assertEqual(config.announcement_message, "Keep this draft")
+
+    def test_non_admin_cannot_update_announcement(self):
+        manager = get_user_model().objects.create_user(
+            username="announcement-manager", password="safe-test-password",
+        )
+        self.client.force_login(manager)
+        response = self.client.post(
+            reverse("admin_platform_configuration"),
+            self._configuration_payload(announcement_enabled="on"),
+        )
+        self.assertEqual(response.status_code, 403)
