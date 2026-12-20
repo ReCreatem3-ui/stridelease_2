@@ -19,7 +19,7 @@ from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
 from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference
-from .permissions import accessible_properties, can_change_property
+from .permissions import accessible_properties, can_change_property, manager_account_required
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -40,9 +40,9 @@ def landing(request):
 def owned_records(kind, user):
     properties = accessible_properties(user)
     return {
-        'properties': Property.objects.filter(owner=user),
+        'properties': properties,
         'units': Unit.objects.filter(property__in=properties),
-        'tenants': Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=properties)).distinct(),
+        'tenants': Tenant.objects.all() if user.is_staff else Tenant.objects.filter(Q(owner=user) | Q(leases__unit__property__in=properties)).distinct(),
         'leases': Lease.objects.filter(unit__property__in=properties),
         'payments': Payment.objects.filter(lease__unit__property__in=properties),
     }[kind]
@@ -199,6 +199,7 @@ def dashboard(request):
 
 
 @login_required
+@manager_account_required
 def documents(request):
     form = DocumentForm(
         request.POST if request.method == "POST" else None,
@@ -228,6 +229,7 @@ def documents(request):
 
 
 @login_required
+@manager_account_required
 def download_document(request, document_id):
     document = get_object_or_404(
         Document.objects.filter(property__in=accessible_properties(request.user)),
@@ -243,15 +245,16 @@ def download_document(request, document_id):
 
 
 @login_required
+@manager_account_required
 def audit_log(request):
-    logs = ActionLog.objects.filter(user=request.user)
+    logs = ActionLog.objects.all() if request.user.is_staff else ActionLog.objects.filter(user=request.user)
     selected_action = request.GET.get("action", "").strip()
     search_term = request.GET.get("q", "").strip()[:80]
     if selected_action:
         logs = logs.filter(action_type=selected_action)
     if search_term:
         logs = logs.filter(action_type__icontains=search_term)
-    action_types = ActionLog.objects.filter(user=request.user).values_list("action_type", flat=True).distinct().order_by("action_type")
+    action_types = (ActionLog.objects.all() if request.user.is_staff else ActionLog.objects.filter(user=request.user)).values_list("action_type", flat=True).distinct().order_by("action_type")
     page_obj = Paginator(logs, 25).get_page(request.GET.get("page"))
     return render(request, "audit_log.html", {
         "active_page": "audit_log",
@@ -263,6 +266,7 @@ def audit_log(request):
 
 
 @login_required
+@manager_account_required
 def onboarding(request):
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
     if request.method == "POST":
@@ -291,6 +295,7 @@ def onboarding(request):
 
 
 @login_required
+@manager_account_required
 def records(request, kind):
     if kind not in RECORD_CONFIG:
         return redirect("dashboard")
@@ -307,7 +312,15 @@ def records(request, kind):
             target = form.cleaned_data["lease"].unit.property
         if target and not can_change_property(request.user, target, "create"):
             return HttpResponse("Your role does not permit creating records for this property.", status=403)
-        if kind == "tenants" and not any(can_change_property(request.user, prop, "create") for prop in accessible_properties(request.user)):
+        if kind == "properties" and not request.user.is_staff:
+            memberships_exist = PropertyMembership.objects.filter(user=request.user).exists()
+            can_create_in_scope = any(
+                can_change_property(request.user, prop, "create")
+                for prop in accessible_properties(request.user)
+            )
+            if memberships_exist and not can_create_in_scope:
+                return HttpResponse("Your role does not permit creating properties.", status=403)
+        if kind == "tenants" and not request.user.is_staff and not any(can_change_property(request.user, prop, "create") for prop in accessible_properties(request.user)):
             return HttpResponse("Your role does not permit creating tenant records.", status=403)
         record = form.save(commit=False)
         if kind in ("properties", "tenants"):
@@ -343,11 +356,31 @@ def records(request, kind):
 
 
 @login_required
+@manager_account_required
 def edit_record(request, kind, record_id):
     if kind not in RECORD_CONFIG:
         return redirect("dashboard")
     title, model, form_class, singular = RECORD_CONFIG[kind]
     record = get_object_or_404(owned_records(kind, request.user), pk=record_id)
+    target = (
+        record if kind == "properties"
+        else getattr(record, "property", None)
+        or getattr(getattr(record, "unit", None), "property", None)
+        or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
+    )
+    if target and not can_change_property(request.user, target, "edit"):
+        return HttpResponse("Your role does not permit editing records for this property.", status=403)
+    if kind == "tenants" and record.owner_id != request.user.pk and not request.user.is_staff:
+        can_edit_linked_tenant = record.leases.filter(
+            unit__property__in=accessible_properties(request.user)
+        ).filter(
+            Q(unit__property__owner=request.user)
+            | Q(unit__property__memberships__user=request.user, unit__property__memberships__role__in=[
+                PropertyMembership.Role.ADMIN, PropertyMembership.Role.MANAGER
+            ])
+        ).exists()
+        if not can_edit_linked_tenant:
+            return HttpResponse("Your role does not permit editing this tenant record.", status=403)
     form = form_class(
         request.POST if request.method == "POST" else None,
         instance=record,
@@ -357,11 +390,7 @@ def edit_record(request, kind, record_id):
         target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None) or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
         if target and not can_change_property(request.user, target, "edit"):
             return HttpResponse("Your role does not permit editing records for this property.", status=403)
-        if kind == "tenants" and record.owner_id != request.user.pk:
-            return HttpResponse("Only the tenant record owner can edit this record.", status=403)
         record = form.save(commit=False)
-        if kind == "properties":
-            record.owner = request.user
         record.save()
         ActionLog.objects.create(
             user=request.user,
@@ -378,6 +407,7 @@ def edit_record(request, kind, record_id):
 
 
 @login_required
+@manager_account_required
 def delete_record(request, kind, record_id):
     if kind not in RECORD_CONFIG or kind == "payments":
         return redirect("dashboard")
@@ -389,9 +419,15 @@ def delete_record(request, kind, record_id):
         "tenants": lambda: record.leases.exists(),
         "leases": lambda: record.payments.exists(),
     }
-    target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
-    if kind == "tenants" and record.owner_id != request.user.pk:
-        return HttpResponse("Only the tenant record owner can delete this record.", status=403)
+    target = record if kind == "properties" else (
+        getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
+    )
+    if kind == "tenants" and record.owner_id != request.user.pk and not request.user.is_staff:
+        can_delete_linked_tenant = record.leases.filter(
+            unit__property__owner=request.user
+        ).exists()
+        if not can_delete_linked_tenant:
+            return HttpResponse("Your role does not permit deleting this tenant record.", status=403)
     if target and not can_change_property(request.user, target, "delete"):
         return HttpResponse("Your role does not permit deleting records.", status=403)
     if request.method == "POST":
@@ -415,6 +451,7 @@ def delete_record(request, kind, record_id):
 
 
 @login_required
+@manager_account_required
 def queue_renewal(request, lease_id):
     lease = get_object_or_404(
         owned_records("leases", request.user).select_related("tenant", "unit"),
@@ -598,6 +635,7 @@ def service_worker(request):
 
 
 @login_required
+@manager_account_required
 def portfolio(request):
     form = UnitForm(request.POST if request.method == "POST" else None, user=request.user)
     if request.method == "POST" and form.is_valid():
@@ -657,6 +695,7 @@ def portfolio(request):
 
 
 @login_required
+@manager_account_required
 def update_maintenance_status(request, request_id):
     if request.method != "POST":
         return redirect("maintenance")
@@ -762,6 +801,7 @@ def settings(request):
 
 
 @login_required
+@manager_account_required
 def cash_flow(request):
     today = timezone.localdate()
     payment_form = PaymentForm(user=request.user)
@@ -842,6 +882,7 @@ def cash_flow(request):
 
 
 @login_required
+@manager_account_required
 def maintenance(request):
     form = MaintenanceRequestForm(
         request.POST if request.method == "POST" else None,

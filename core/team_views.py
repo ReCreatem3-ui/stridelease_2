@@ -7,12 +7,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from .models import ActionLog, Property, PropertyMembership, TenantAccount
+from .permissions import is_tenant_account
 
 
 def _team_properties(user):
     """Properties whose team the user is allowed to access."""
     if user.is_staff:
         return Property.objects.all()
+    if is_tenant_account(user):
+        return Property.objects.none()
     return Property.objects.filter(
         Q(owner=user)
         | Q(
@@ -30,6 +33,8 @@ def _team_access_level(user, property_obj):
     """Return the user's team-management level for one property."""
     if user.is_staff:
         return "platform_admin"
+    if is_tenant_account(user):
+        return None
     if property_obj.owner_id == user.pk:
         return "owner"
     role = PropertyMembership.objects.filter(
@@ -60,7 +65,7 @@ def _can_manage_member(access_level, membership=None, new_role=None):
 
 @login_required
 def teams(request):
-    if hasattr(request.user, "tenant_account"):
+    if is_tenant_account(request.user):
         return redirect("tenant_portal")
 
     properties = _team_properties(request.user)
