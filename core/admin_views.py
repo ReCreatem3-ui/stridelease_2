@@ -340,19 +340,31 @@ def update_platform_configuration(request):
     if any(values[field] not in choices for field, choices in fields.items()):
         messages.error(request, "One or more configuration values are invalid.")
         return redirect(reverse("admin_console") + "?tab=configuration")
+    announcement_message = request.POST.get("announcement_message", "").strip()[:240]
+    announcement_enabled = request.POST.get("announcement_enabled") == "on"
+    if announcement_enabled and not announcement_message:
+        messages.error(request, "Enter an announcement before enabling it.")
+        return redirect(reverse("admin_console") + "?tab=configuration")
+
     config = PlatformConfiguration.objects.first() or PlatformConfiguration()
+    previous_announcement = {
+        "enabled": config.announcement_enabled,
+        "message": config.announcement_message,
+    }
     config.default_currency = values["default_currency"]
     config.default_lease_duration = values["default_lease_duration"]
     config.default_maintenance_priority = values["default_maintenance_priority"]
     config.support_email = request.POST.get("support_email", "").strip()[:254]
-    config.announcement_message = request.POST.get("announcement_message", "").strip()[:240]
-    config.announcement_enabled = request.POST.get("announcement_enabled") == "on"
+    config.announcement_message = announcement_message
+    config.announcement_enabled = announcement_enabled
     config.updated_by = request.user
     config.save()
     ActionLog.objects.create(user=request.user, action_type="admin.platform_configuration_updated", payload_snapshot={
         "default_currency": config.default_currency, "default_lease_duration": config.default_lease_duration,
         "default_maintenance_priority": config.default_maintenance_priority,
         "announcement_enabled": config.announcement_enabled,
+        "announcement_message": config.announcement_message,
+        "previous_announcement": previous_announcement,
     })
     messages.success(request, "Platform configuration saved.")
     return redirect(reverse("admin_console") + "?tab=configuration")
