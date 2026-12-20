@@ -181,7 +181,6 @@ body[data-theme="dark"] .avatar-tone-2 { background:var(--d-green); }
 body[data-theme="dark"] .avatar-tone-3 { background:var(--d-amber); }
 body[data-theme="dark"] .avatar-tone-4 { background:var(--d-violet); }
 body[data-theme="dark"] .avatar-tone-5 { background:#7dd3fc; }
-body[data-theme="dark"] .switch { background:var(--d-s3); }
 body[data-theme="dark"] .settings-save { margin-top:6px; }
 
 /* ---- Notifications / onboarding / misc ------------------------------------- */
@@ -216,4 +215,61 @@ body[data-theme="dark"] .record-form .field-group :is(input:not([type="checkbox"
 body[data-theme="dark"] .record-form .field-group :is(input, select, textarea):focus { border-color:var(--d-acc); outline-color:rgba(91,157,255,.28); }
 @media (max-width:760px) {
   body[data-theme="dark"] .expiring-panel { background:transparent; border:0; box-shadow:none; }
+}
+
+/* ---- Toggle switches: only the pill is drawn, no box behind it -------------- */
+body[data-theme="dark"] .switch { background:transparent; border:0; box-shadow:none; }
+body[data-theme="dark"] .switch span { background:#3c4d6d; box-shadow:none; }
+body[data-theme="dark"] .switch span::before { background:#f3f6fb; box-shadow:0 1px 3px rgba(0,0,0,.45); }
+body[data-theme="dark"] .switch input:checked + span { background:var(--d-acc); }
+body[data-theme="dark"] .switch input:focus-visible + span { outline:2px solid var(--d-acc2); outline-offset:2px; }
+
+/* ---- Mobile drawer: every surface follows the dark palette ------------------ */
+@media (max-width:760px) {
+  body[data-theme="dark"] .sidebar { color:var(--d-t1); background:var(--d-bg2); border-right:1px solid var(--d-line); box-shadow:18px 0 44px -12px rgba(0,0,0,.75); }
+  body[data-theme="dark"] .mobile-drawer-header { background:linear-gradient(180deg,#152342 0%,#0e1729 100%); border-bottom:1px solid var(--d-line); }
+  body[data-theme="dark"] .drawer-user-copy strong { color:var(--d-t1); }
+  body[data-theme="dark"] .drawer-user-copy small { color:var(--d-t3); }
+  body[data-theme="dark"] .drawer-close { color:var(--d-t2); }
+  body[data-theme="dark"] .drawer-property-form { background:var(--d-in); border-color:var(--d-line2); }
+  body[data-theme="dark"] .drawer-property-form label { color:var(--d-t3); }
+  body[data-theme="dark"] .drawer-property-form select { color:var(--d-t1); background:transparent; border:0; }
+  body[data-theme="dark"] .drawer-property-form select option { color:#0f172a; background:#fff; }
+  body[data-theme="dark"] .sidebar .workspace-label { color:var(--d-t3); }
+  body[data-theme="dark"] .sidebar .nav-link { color:var(--d-t1); background:var(--d-s1); border:1px solid var(--d-line); box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 6px 14px -10px rgba(0,0,0,.8); }
+  body[data-theme="dark"] .sidebar .nav-link svg { color:var(--d-t2); }
+  body[data-theme="dark"] .sidebar .nav-link:active { background:var(--d-s2); }
+  body[data-theme="dark"] .sidebar .nav-link.active { color:#fff; background:linear-gradient(90deg,rgba(91,157,255,.26),rgba(91,157,255,.1)); border-color:rgba(91,157,255,.5); box-shadow:none; }
+  body[data-theme="dark"] .sidebar .nav-link.active svg { color:var(--d-acc2); }
+  body[data-theme="dark"] .sidebar .nav-link-disabled { color:var(--d-t3); background:transparent; border:1px dashed var(--d-line2); box-shadow:none; }
+  body[data-theme="dark"] .sidebar .sidebar-bottom { background:var(--d-bg2); border-top:1px solid var(--d-line); }
+  body[data-theme="dark"] .drawer-help { color:var(--d-t2); }
+  body[data-theme="dark"] .drawer-logout { color:var(--d-red); }
+}
+
+/* ---- More dark-mode consistency fixes -------------------------------------- */
+body[data-theme="dark"] .document-field > span { color:var(--d-t2); }
+body[data-theme="dark"] .record-tabs { border-bottom-color:var(--d-line); }
+body[data-theme="dark"] .record-tabs a { color:var(--d-t3); }
+body[data-theme="dark"] .record-tabs a.selected { color:var(--d-acc2); border-bottom-color:var(--d-acc); }
+body[data-theme="dark"] .notification-popover { background:var(--d-s1); border-color:var(--d-line2); box-shadow:0 26px 54px -18px #000; }
+body[data-theme="dark"] .notification-heading { border-bottom-color:var(--d-line); }
+body[data-theme="dark"] .notification-heading h2 { color:var(--d-t1); }
+body[data-theme="dark"] .notification-view-all { color:var(--d-acc2); font-size:12px; font-weight:600; text-decoration:none; }
+body[data-theme="dark"] .notification-close { color:var(--d-t2); background:var(--d-s2); }
+body[data-theme="dark"] .notification-item { border-bottom-color:var(--d-line); background:transparent; }
+body[data-theme="dark"] .notification-item strong { color:var(--d-t1); }
+body[data-theme="dark"] .notification-item span { color:var(--d-t3); }
+body[data-theme="dark"] .notification-item.notification-payment strong { color:var(--d-red); }
+body[data-theme="dark"] .notification-item.notification-renewal strong { color:var(--d-acc2); }
+body[data-theme="dark"] .notification-item.notification-maintenance strong { color:var(--d-amber); }
+body[data-theme="dark"] .notification-item.is-read, body[data-theme="dark"] .notification-item.read { opacity:.62; }
+body[data-theme="dark"] .onboarding-step-copy strong { color:var(--d-t1); }
+body[data-theme="dark"] .onboarding-step-copy p { color:var(--d-t2); }
+body[data-theme="dark"] .onboarding-step-mark { color:var(--d-t2); background:var(--d-s3); }
+body[data-theme="dark"] .onboarding-step.is-complete .onboarding-step-mark { color:var(--d-green); background:var(--d-green-bg); }
+body[data-theme="dark"] .onboarding-step.is-complete { border-color:rgba(74,222,154,.28); }
+@media (max-width:760px) {
+  /* On phones the small eyebrow doubles as the page title, so it matches the other titles. */
+  body[data-theme="dark"] .page-heading .eyebrow { color:var(--d-t1); }
 }

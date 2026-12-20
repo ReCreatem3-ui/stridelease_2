@@ -1622,3 +1622,12 @@ body[data-theme="dark"] .signup-card .login-brand .brand-logo .logo-dark { displ
   .settings-reference-logout { max-width:760px; margin-left:auto; margin-right:auto; }
   .settings-form > .settings-reference-group, .settings-form .settings-save { max-width:none; }
 }
+
+/* Form label sizes agree across record, document and team forms. */
+.document-field > span { color:#4d5b73; font-size:12px; font-weight:600; }
+.panel-heading + .document-upload-form { margin-top:16px; }
+
+/* Phones: the notification panel stays fully on screen instead of running off the right edge. */
+@media (max-width:760px) {
+  .notification-popover { position:fixed; top:60px; right:10px; left:10px; width:auto; }
+}
