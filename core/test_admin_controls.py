@@ -87,6 +87,14 @@ class AdministratorControlTests(TestCase):
 
 
 class PlatformConfigurationWorkflowTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(
+            username="platform-config-admin",
+            password="safe-test-password",
+            is_staff=True,
+        )
+
     def test_new_account_receives_platform_defaults(self):
         PlatformConfiguration.objects.create(
             default_currency="USD",
