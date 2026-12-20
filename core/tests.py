@@ -377,6 +377,60 @@ class LoginFlowTests(TestCase):
         self.assertEqual(int(self.client.session["_auth_user_id"]), admin.pk)
 
 
+class AccountSwitcherTests(TestCase):
+    def setUp(self):
+        self.manager = get_user_model().objects.create_user(
+            username="switch-manager",
+            email="manager@switch.test",
+            first_name="Morgan",
+            password="safe-test-password",
+        )
+        self.admin = get_user_model().objects.create_user(
+            username="switch-admin",
+            email="admin@switch.test",
+            first_name="Avery",
+            password="safe-test-password",
+            is_staff=True,
+        )
+        self.tenant = get_user_model().objects.create_user(
+            username="switch-tenant",
+            email="tenant@switch.test",
+            first_name="Taylor",
+            password="safe-test-password",
+        )
+        property_record = Property.objects.create(
+            owner=self.manager, name="Switcher Test Property", address="1 Switch Road"
+        )
+        tenant_record = Tenant.objects.create(
+            owner=self.manager, company_name="Switcher Tenant", email=self.tenant.email
+        )
+        TenantAccount.objects.create(user=self.tenant, tenant=tenant_record)
+
+    def test_profile_bubble_opens_account_menu_instead_of_signing_out(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-account-switcher-toggle')
+        self.assertContains(response, 'data-account-switcher-menu')
+        self.assertContains(response, 'Administrator · Currently signed in')
+        self.assertContains(response, 'action="' + reverse("logout") + '"')
+
+    def test_login_can_be_prefilled_for_a_previous_account_and_role(self):
+        response = self.client.get(
+            reverse("login"), {"account_email": self.tenant.email, "role": "tenant"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'value="{self.tenant.email}"')
+        self.assertContains(response, 'value="tenant" checked')
+
+    def test_account_switcher_does_not_embed_passwords_or_tokens(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "safe-test-password")
+        self.assertNotContains(response, "_auth_user_id")
+
+
 class TenantPortalTests(TestCase):
     def setUp(self):
         self.manager = get_user_model().objects.create_user(
