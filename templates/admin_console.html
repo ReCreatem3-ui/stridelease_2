@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Admin Console<dialog class="admin-confirm-dialog" data-admin-confirm-dialog aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
+{% block title %}Admin Console{% endblock %}
+{% block mobile_title %}Admin Console{% endblock %}
+{% block breadcrumb %}Admin Console{% endblock %}
+<dialog class="admin-confirm-dialog" data-admin-confirm-dialog aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
   <div class="admin-confirm-content">
     <p class="eyebrow">PLEASE REVIEW</p>
     <h2 id="admin-confirm-title" data-admin-confirm-title>Confirm this action</h2>
@@ -48,9 +51,7 @@
   });
 })();
 </script>
-{% endblock %}
-{% block mobile_title %}Admin Console{% endblock %}
-{% block breadcrumb %}Admin Console{% endblock %}
+
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">PLATFORM ADMINISTRATION</p><h1>Admin Console</h1><p class="heading-subtitle">Manage platform accounts and inspect platform-wide records.</p></div></div>
 <nav class="admin-console-tabs" aria-label="Admin Console sections">
