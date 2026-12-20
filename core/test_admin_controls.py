@@ -69,3 +69,18 @@ class AdministratorControlTests(TestCase):
         self.client.force_login(self.manager)
         response = self.client.post(reverse("admin_property_status", args=[1]), {"action": "restore"})
         self.assertEqual(response.status_code, 403)
+
+    def test_tenant_role_cannot_be_assigned_to_property_owner(self):
+        Property.objects.create(owner=self.manager, name="Owned Building", address="Owner Road")
+        self.client.post(reverse("admin_account_role", args=[self.manager.pk]), {
+            "role": "tenant", "tenant_id": self.tenant.pk,
+        })
+        self.manager.refresh_from_db()
+        self.assertFalse(TenantAccount.objects.filter(user=self.manager).exists())
+        self.assertFalse(self.manager.is_staff)
+
+    def test_configuration_section_renders_for_administrator(self):
+        response = self.client.get(reverse("admin_console"), {"tab": "configuration"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "System configuration")
+        self.assertContains(response, "Default currency")
