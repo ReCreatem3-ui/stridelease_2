@@ -79,6 +79,25 @@ class AdministratorControlTests(TestCase):
         self.assertFalse(TenantAccount.objects.filter(user=self.manager).exists())
         self.assertFalse(self.manager.is_staff)
 
+
+    def test_consequential_admin_forms_require_confirmation_metadata(self):
+        Property.objects.create(owner=self.manager, name="Confirm House", address="3 Review Road")
+
+        accounts = self.client.get(reverse("admin_console"), {"tab": "accounts"})
+        self.assertContains(accounts, 'data-admin-confirm')
+        self.assertContains(accounts, 'data-confirm-title="Change account status?"')
+        self.assertContains(accounts, 'data-confirm-title="Change platform role?"')
+
+        properties = self.client.get(reverse("admin_console"), {"tab": "properties"})
+        self.assertContains(properties, 'data-confirm-title="Suspend this property?"')
+        self.assertContains(properties, 'data-confirm-title="Restore this property?"')
+
+        configuration = self.client.get(reverse("admin_console"), {"tab": "configuration"})
+        self.assertContains(configuration, 'data-confirm-title="Save platform-wide settings?"')
+        self.assertContains(configuration, 'data-admin-confirm-dialog')
+        self.assertContains(configuration, 'data-admin-confirm-cancel')
+        self.assertContains(configuration, 'data-admin-confirm-continue')
+
     def test_configuration_section_renders_for_administrator(self):
         response = self.client.get(reverse("admin_console"), {"tab": "configuration"})
         self.assertEqual(response.status_code, 200)
