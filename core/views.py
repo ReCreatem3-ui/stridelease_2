@@ -956,6 +956,14 @@ def maintenance(request):
 
 
 class StrideLeaseLoginView(LoginView):
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        role = self.request.GET.get("role", "")
+        context["remembered_account_role"] = role if role in {"admin", "manager", "tenant"} else ""
+        context["remembered_account_email"] = self.request.GET.get("account_email", "")
+        context["add_account_mode"] = self.request.GET.get("add_account") == "1"
+        return context
+
     def get_success_url(self):
         if self.request.POST.get("role") == "tenant":
             return reverse("tenant_portal")

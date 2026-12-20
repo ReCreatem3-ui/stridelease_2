@@ -108,7 +108,25 @@
             <div class="notification-list" data-notification-list aria-live="polite"><p class="notification-state">Loading notifications…</p></div>
           </section>
         </div>
-        <form method="post" action="{% url 'logout' %}" class="account-switch-form">{% csrf_token %}<button class="topbar-avatar account-switch-avatar" type="submit" aria-label="Switch account and sign out" title="Switch account / sign out">{{ user.first_name|default:user.username|slice:":1"|upper }}</button></form>
+        <div class="account-switcher" data-account-switcher
+          data-account-email="{{ user.email|default:user.username }}"
+          data-account-username="{{ user.username }}"
+          data-account-name="{{ user.get_full_name|default:user.username }}"
+          data-account-role="{% if user.tenant_account %}tenant{% elif user.is_staff or user.is_superuser %}admin{% else %}manager{% endif %}"
+          data-account-role-label="{% if user.tenant_account %}Tenant{% elif user.is_staff or user.is_superuser %}Administrator{% else %}Property Manager{% endif %}">
+          <button class="topbar-avatar account-switch-avatar" type="button" data-account-switcher-toggle aria-label="Open account menu" aria-expanded="false" aria-controls="account-switcher-menu" title="Account menu">{{ user.first_name|default:user.username|slice:":1"|upper }}</button>
+          <section class="account-switcher-menu" id="account-switcher-menu" data-account-switcher-menu hidden aria-label="Account menu">
+            <div class="account-switcher-current">
+              <span class="account-switcher-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+              <div><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.email|default:user.username }}</span><small>{% if user.tenant_account %}Tenant{% elif user.is_staff or user.is_superuser %}Administrator{% else %}Property Manager{% endif %} · Currently signed in</small></div>
+            </div>
+            <div class="account-switcher-divider"></div>
+            <p class="account-switcher-section-label">Previously used accounts</p>
+            <div class="account-switcher-history" data-account-switcher-history><p class="account-switcher-empty">No other accounts on this device yet.</p></div>
+            <a class="account-switcher-add" href="{% url 'login' %}?add_account=1">＋ Add another account</a>
+            <form method="post" action="{% url 'logout' %}" class="account-switcher-signout">{% csrf_token %}<button type="submit">Sign out</button></form>
+          </section>
+        </div>
       </div>
     </header>
     <section class="page-content">
