@@ -180,6 +180,7 @@ def dashboard(request):
         renewal_queue.enqueue(notice)
 
     chart_labels = []
+    chart_date_labels = []
     chart_values = []
     for month_offset in range(5, -1, -1):
         month_index = today.year * 12 + today.month - 1 - month_offset
@@ -192,6 +193,7 @@ def dashboard(request):
             lease__unit__property__in=accessible_properties(request.user),
             ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         chart_labels.append(first_day.strftime("%b"))
+        chart_date_labels.append(first_day.strftime("%B %Y"))
         chart_values.append(float(total))
 
     context = {
@@ -207,6 +209,7 @@ def dashboard(request):
         "recent_payments": list(payment_history.newest_first())[:5],
         "renewal_queue": list(renewal_queue),
         "chart_labels": chart_labels,
+        "chart_date_labels": chart_date_labels,
         "chart_values": chart_values,
         "today": today,
         "show_onboarding_prompt": not preferences.onboarding_completed,
