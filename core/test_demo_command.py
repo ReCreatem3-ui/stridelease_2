@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from .models import Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
+from .models import Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, TenantAccount, Unit
 
 
 class DemoAccountCommandTests(TestCase):
@@ -16,7 +16,26 @@ class DemoAccountCommandTests(TestCase):
 
         User = get_user_model()
         demo = User.objects.get(username="stridelease-demo")
+        admin = User.objects.get(username="stridelease-demo-admin")
+        tenant_user = User.objects.get(username="stridelease-demo-tenant")
         self.assertTrue(demo.check_password("test-demo-password"))
+        self.assertFalse(demo.is_staff)
+        self.assertFalse(demo.is_superuser)
+        self.assertTrue(admin.check_password("test-demo-password"))
+        self.assertTrue(admin.is_staff)
+        self.assertFalse(admin.is_superuser)
+        self.assertTrue(tenant_user.check_password("test-demo-password"))
+        self.assertFalse(tenant_user.is_staff)
+        self.assertFalse(tenant_user.is_superuser)
+        tenant_record = Tenant.objects.get(owner=demo, company_name="Northstar Design Studio")
+        self.assertEqual(
+            TenantAccount.objects.get(user=tenant_user).tenant_id,
+            tenant_record.pk,
+        )
+        self.assertEqual(
+            TenantAccount.objects.filter(tenant=tenant_record).count(),
+            1,
+        )
         self.assertEqual(Property.objects.filter(owner=demo).count(), 2)
         self.assertEqual(Unit.objects.filter(property__owner=demo).count(), 24)
         self.assertEqual(Tenant.objects.filter(owner=demo).count(), 22)
