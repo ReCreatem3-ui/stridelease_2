@@ -1942,3 +1942,28 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
 @media(max-width:760px) {
   .platform-announcement { flex-direction:column; gap:4px; padding:12px 13px; }
 }
+
+
+/* Accessible confirmation dialog for consequential platform-admin actions. */
+.admin-confirm-dialog {
+  width:min(520px,calc(100% - 32px));
+  max-width:520px;
+  padding:0;
+  border:1px solid #d8e0eb;
+  border-radius:16px;
+  color:#26364f;
+  background:#fff;
+  box-shadow:0 24px 80px rgba(12,24,44,.3);
+}
+.admin-confirm-dialog::backdrop { background:rgba(12,22,39,.62); backdrop-filter:blur(2px); }
+.admin-confirm-content { padding:25px; }
+.admin-confirm-content .eyebrow { margin:0 0 8px; color:#b7791f; font-size:11px; font-weight:800; letter-spacing:.1em; }
+.admin-confirm-content h2 { margin:0 0 11px; color:#17243b; font-size:21px; }
+.admin-confirm-content p:not(.eyebrow) { margin:0; color:#53647b; font-size:14px; line-height:1.65; }
+.admin-confirm-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:9px; margin-top:24px; }
+.admin-confirm-actions button { min-height:42px; }
+@media(max-width:520px) {
+  .admin-confirm-content { padding:20px; }
+  .admin-confirm-actions { flex-direction:column-reverse; }
+  .admin-confirm-actions button { width:100%; }
+}
