@@ -133,6 +133,9 @@ def set_account_role(request, user_id):
     tenant_id = request.POST.get("tenant_id", "").strip()
     tenant = None
     if role == "tenant":
+        if target.properties.exists():
+            messages.error(request, "Transfer property ownership before assigning this account as a Tenant.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
         if not tenant_id.isdigit():
             messages.error(request, "Select a tenant record before assigning the Tenant role.")
             return redirect(reverse("admin_console") + "?tab=accounts")
@@ -143,6 +146,9 @@ def set_account_role(request, user_id):
         if tenant_link and tenant_link.tenant_id != tenant.pk:
             messages.error(request, "This account is already linked to a different tenant record.")
             return redirect(reverse("admin_console") + "?tab=accounts")
+    if tenant_link and role != "tenant" and request.POST.get("confirm_unlink_tenant") != "on":
+        messages.error(request, "Confirm tenant-account unlinking before changing this platform role.")
+        return redirect(reverse("admin_console") + "?tab=accounts")
     if role != "administrator" and target.is_staff:
         active_admins = User.objects.filter(is_staff=True, is_active=True).count()
         if target.is_active and active_admins <= 1:
