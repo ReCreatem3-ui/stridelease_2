@@ -196,7 +196,7 @@ def dashboard(request):
         chart_date_labels.append(first_day.strftime("%B %Y"))
         from .currency import convert_amount
         chart_amount = convert_amount(total, preferences.currency)
-        chart_values.append(float(chart_amount) if chart_amount is not None else 0.0)
+        chart_values.append(float(chart_amount) if chart_amount is not None else None)
 
     context = {
         "active_page": "dashboard",
