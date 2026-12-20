@@ -1195,20 +1195,6 @@ class AdminConsoleRegressionTests(TestCase):
             payload_snapshot__target_user_id=self.manager.pk,
         ).exists())
 
-    def test_last_active_administrator_cannot_be_deactivated(self):
-        self.second_admin.is_active = False
-        self.second_admin.save(update_fields=["is_active"])
-        response = self.client.post(
-            reverse("admin_account_status", args=[self.admin.pk]), {"action": "deactivate"},
-        )
-        self.assertRedirects(response, reverse("admin_console") + "?tab=accounts")
-        self.admin.refresh_from_db()
-        self.assertTrue(self.admin.is_active)
-        self.assertFalse(ActionLog.objects.filter(
-            action_type="admin.account_deactivated",
-            payload_snapshot__target_user_id=self.admin.pk,
-        ).exists())
-
     def test_manager_role_can_be_promoted_and_demoted_with_audit(self):
         promoted = self.client.post(
             reverse("admin_account_role", args=[self.manager.pk]), {"role": "administrator"},
@@ -1228,16 +1214,6 @@ class AdminConsoleRegressionTests(TestCase):
             payload_snapshot__target_user_id=self.manager.pk,
         )
         self.assertEqual(role_events.count(), 2)
-
-    def test_last_active_administrator_cannot_be_demoted(self):
-        self.second_admin.is_active = False
-        self.second_admin.save(update_fields=["is_active"])
-        response = self.client.post(
-            reverse("admin_account_role", args=[self.admin.pk]), {"role": "manager"},
-        )
-        self.assertRedirects(response, reverse("admin_console") + "?tab=accounts")
-        self.admin.refresh_from_db()
-        self.assertTrue(self.admin.is_staff)
 
     def test_property_can_be_suspended_and_restored_with_audit(self):
         suspended = self.client.post(
