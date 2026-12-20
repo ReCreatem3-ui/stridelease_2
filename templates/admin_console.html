@@ -38,9 +38,9 @@
 <section class="panel"><div class="panel-heading"><div><h2>System configuration</h2><p>Platform defaults and announcement settings. Changes are audited.</p></div></div>
 <form method="post" action="{% url 'admin_platform_configuration' %}">{% csrf_token %}
 <label>Support email</label><input type="email" name="support_email" value="{{ configuration.support_email }}">
-<label>Default currency</label><select name="default_currency">{% for value,label in configuration.Currency.choices %}<option value="{{ value }}" {% if configuration.default_currency == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<label>Default lease duration</label><select name="default_lease_duration">{% for value,label in configuration.LeaseDuration.choices %}<option value="{{ value }}" {% if configuration.default_lease_duration == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<label>Default maintenance priority</label><select name="default_maintenance_priority">{% for value,label in configuration.MaintenancePriority.choices %}<option value="{{ value }}" {% if configuration.default_maintenance_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label>Default currency</label><select name="default_currency">{% for value,label in currency_choices %}<option value="{{ value }}" {% if configuration.default_currency == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label>Default lease duration</label><select name="default_lease_duration">{% for value,label in lease_duration_choices %}<option value="{{ value }}" {% if configuration.default_lease_duration == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<label>Default maintenance priority</label><select name="default_maintenance_priority">{% for value,label in maintenance_priority_choices %}<option value="{{ value }}" {% if configuration.default_maintenance_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
 <label><input type="checkbox" name="announcement_enabled" {% if configuration.announcement_enabled %}checked{% endif %}> Enable platform announcement</label>
 <label>Announcement message</label><input name="announcement_message" maxlength="240" value="{{ configuration.announcement_message }}">
 <button class="button button-primary" type="submit">Save configuration</button></form></section>
