@@ -2155,3 +2155,25 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
 .admin-console-page .metric-drilldown-link:hover, .admin-console-page .metric-drilldown-link:focus-visible { color: var(--accent, #2563eb); text-decoration: underline; }
 .admin-console-page .metric-drilldown-action { display: inline-block; margin-top: 0.35rem; font-size: 0.82rem; font-weight: 600; text-decoration: none; color: var(--accent, #2563eb); }
 .admin-console-page .metric-drilldown-action:hover, .admin-console-page .metric-drilldown-action:focus-visible { text-decoration: underline; }
+
+
+/* Administrator consequential-action confirmation dialog */
+.admin-confirm-dialog {
+  width: min(92vw, 480px);
+  max-width: 480px;
+  padding: 0;
+  border: 1px solid var(--line, #dce3ed);
+  border-radius: 16px;
+  color: var(--text, #172337);
+  background: var(--white, #fff);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .28);
+}
+.admin-confirm-dialog::backdrop { background: rgba(15, 23, 42, .58); }
+.admin-confirm-dialog .admin-confirm-content { padding: 24px; }
+.admin-confirm-dialog .admin-confirm-content h2 { margin: 5px 0 10px; font-size: 1.25rem; }
+.admin-confirm-dialog .admin-confirm-content p:not(.eyebrow) { color: var(--muted, #66758a); line-height: 1.55; }
+.admin-confirm-dialog .admin-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.admin-confirm-dialog button:disabled { opacity: .65; cursor: wait; }
+@media (prefers-color-scheme: dark) {
+  .admin-confirm-dialog { color: var(--text, #e5edf8); background: var(--surface, #172337); border-color: var(--line, #334155); }
+}
