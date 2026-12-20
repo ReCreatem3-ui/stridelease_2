@@ -22,7 +22,7 @@
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}">
-{% if user.is_authenticated %}
+{% if user.is_authenticated and not request.resolver_match.url_name == 'login' %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand desktop-drawer-brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
