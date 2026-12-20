@@ -17,44 +17,82 @@
   </div>
 </dialog>
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+function initializeAdminConfirmations() {
   const dialog = document.querySelector("[data-admin-confirm-dialog]");
   if (!dialog || typeof dialog.showModal !== "function") return;
+
   const title = dialog.querySelector("[data-admin-confirm-title]");
   const message = dialog.querySelector("[data-admin-confirm-message]");
   const cancel = dialog.querySelector("[data-admin-confirm-cancel]");
   const proceed = dialog.querySelector("[data-admin-confirm-continue]");
+  if (!title || !message || !cancel || !proceed || dialog.dataset.confirmReady === "true") return;
+  dialog.dataset.confirmReady = "true";
+
   let pendingForm = null;
   let pendingSubmitter = null;
-  let confirmed = false;
-  document.querySelectorAll("form[data-admin-confirm]").forEach((form) => {
-    form.addEventListener("submit", (event) => {
-      if (confirmed) { confirmed = false; return; }
-      event.preventDefault();
-      pendingForm = form;
-      pendingSubmitter = event.submitter || null;
-      title.textContent = form.dataset.confirmTitle || "Confirm this action";
-      message.textContent = form.dataset.confirmMessage || "Review this action before continuing.";
-      dialog.showModal();
-    });
-  });
-  const close = () => { dialog.close(); pendingForm = null; pendingSubmitter = null; };
-  cancel.addEventListener("click", close);
-  dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
-  dialog.addEventListener("cancel", () => { pendingForm = null; pendingSubmitter = null; });
-  proceed.addEventListener("click", () => {
-    if (!pendingForm) return;
-    const form = pendingForm;
-    const submitter = pendingSubmitter;
-    if (!form.reportValidity()) return;
+  const confirmedForms = new WeakSet();
+
+  const closeDialog = () => {
+    if (dialog.open) dialog.close();
     pendingForm = null;
     pendingSubmitter = null;
-    confirmed = true;
-    dialog.close();
-    if (form.requestSubmit) form.requestSubmit(submitter || undefined);
-    else form.submit();
+    proceed.disabled = false;
+  };
+
+  // Delegation also covers forms inserted after initial page load.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches("form[data-admin-confirm]")) return;
+    if (confirmedForms.has(form)) {
+      confirmedForms.delete(form);
+      return;
+    }
+    event.preventDefault();
+    pendingForm = form;
+    pendingSubmitter = event.submitter || null;
+    title.textContent = form.dataset.confirmTitle || "Confirm this action";
+    message.textContent = form.dataset.confirmMessage || "Review this action before continuing.";
+    if (!dialog.open) dialog.showModal();
+  }, true);
+
+  cancel.addEventListener("click", closeDialog);
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeDialog();
   });
-});
+  dialog.addEventListener("cancel", () => {
+    pendingForm = null;
+    pendingSubmitter = null;
+    proceed.disabled = false;
+  });
+  proceed.addEventListener("click", () => {
+    if (!pendingForm || proceed.disabled) return;
+    const form = pendingForm;
+    const submitter = pendingSubmitter;
+    if (!form.isConnected) {
+      closeDialog();
+      return;
+    }
+    if (!form.reportValidity()) return;
+
+    pendingForm = null;
+    pendingSubmitter = null;
+    proceed.disabled = true;
+    confirmedForms.add(form);
+    closeDialog();
+    if (typeof form.requestSubmit === "function") {
+      if (submitter && submitter.form === form) form.requestSubmit(submitter);
+      else form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeAdminConfirmations, { once: true });
+} else {
+  initializeAdminConfirmations();
+}
 </script>
 
 <div class="admin-console-page">

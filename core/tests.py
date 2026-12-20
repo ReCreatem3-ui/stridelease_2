@@ -1442,3 +1442,27 @@ class AdminMembershipDirectoryTests(TestCase):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("admin_console"), {"tab": "roles"})
         self.assertEqual(response.status_code, 403)
+
+
+class AdminConfirmationDialogTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="confirmation-dialog-admin", password="safe-test-password", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+    def test_confirmation_dialog_is_rendered_for_admin_console(self):
+        response = self.client.get(reverse("admin_console"), {"tab": "accounts"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-admin-confirm-dialog')
+        self.assertContains(response, 'data-admin-confirm-cancel')
+        self.assertContains(response, 'data-admin-confirm-continue')
+        self.assertContains(response, 'data-admin-confirm')
+
+    def test_confirmation_initialization_handles_already_loaded_document(self):
+        response = self.client.get(reverse("admin_console"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'if (document.readyState === "loading")')
+        self.assertContains(response, 'initializeAdminConfirmations();')
+        self.assertContains(response, 'document.addEventListener("submit"')
+        self.assertContains(response, 'form.requestSubmit(submitter)')
