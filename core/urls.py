@@ -1,12 +1,14 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views, team_views
+from . import views, team_views, admin_views
 
 
 urlpatterns = [
     path("", views.landing, name="home"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("admin-console/", admin_views.console, name="admin_console"),
+    path("admin-console/accounts/<int:user_id>/status/", admin_views.set_account_status, name="admin_account_status"),
     path("tenant-portal/", views.tenant_portal, name="tenant_portal"),
     path("tenants/<int:tenant_id>/link-portal/", views.link_tenant_account, name="link_tenant_account"),
     path("onboarding/", views.onboarding, name="onboarding"),
