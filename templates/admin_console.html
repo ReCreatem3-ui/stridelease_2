@@ -36,6 +36,10 @@
   proceed.addEventListener("click", () => {
     if (!pendingForm) return;
     const form = pendingForm;
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
     pendingForm = null;
     confirmed = true;
     dialog.close();
