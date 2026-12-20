@@ -312,7 +312,15 @@ def records(request, kind):
             target = form.cleaned_data["lease"].unit.property
         if target and not can_change_property(request.user, target, "create"):
             return HttpResponse("Your role does not permit creating records for this property.", status=403)
-        if kind == "tenants" and not any(can_change_property(request.user, prop, "create") for prop in accessible_properties(request.user)):
+        if kind == "properties" and not request.user.is_staff:
+            memberships_exist = PropertyMembership.objects.filter(user=request.user).exists()
+            can_create_in_scope = any(
+                can_change_property(request.user, prop, "create")
+                for prop in accessible_properties(request.user)
+            )
+            if memberships_exist and not can_create_in_scope:
+                return HttpResponse("Your role does not permit creating properties.", status=403)
+        if kind == "tenants" and not request.user.is_staff and not any(can_change_property(request.user, prop, "create") for prop in accessible_properties(request.user)):
             return HttpResponse("Your role does not permit creating tenant records.", status=403)
         record = form.save(commit=False)
         if kind in ("properties", "tenants"):
@@ -382,8 +390,6 @@ def edit_record(request, kind, record_id):
         target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None) or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
         if target and not can_change_property(request.user, target, "edit"):
             return HttpResponse("Your role does not permit editing records for this property.", status=403)
-        if kind == "tenants" and record.owner_id != request.user.pk and not request.user.is_staff:
-            return HttpResponse("Only the tenant record owner can edit this record.", status=403)
         record = form.save(commit=False)
         record.save()
         ActionLog.objects.create(
