@@ -1292,7 +1292,7 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 
 /* Portfolio export spacing and filter density. */
 
-.password-reset-card { align-self:flex-end; margin-bottom:0; }
+.password-reset-card { margin-bottom:0; }
 .password-reset-card .login-submit { width:100%; }
 
 @media (min-width: 761px) {
@@ -1913,4 +1913,29 @@ body[data-theme="dark"] .login-submit { color:#fff; background:#3b82f6; }
   body[data-theme="dark"] .portfolio-unit-card.unit-card-expiring .unit-status-pill { color:#fcd34d; background:#4a3511; }
   body[data-theme="dark"] .portfolio-unit-card.unit-card-overdue .unit-status-pill { color:#fca5a5; background:#4c1d1d; }
   body[data-theme="dark"] .portfolio-unit-card.unit-card-vacant .unit-status-pill { color:#cbd5e1; background:#334155; }
+}
+
+/* Auth pages: every card centres on desktop and sits as a bottom sheet on phones; text shares one left edge. */
+.login-subtitle { padding-left:0; }
+.login-form { margin:0; }
+.login-card h1, .login-subtitle, .login-form .field-group label { text-align:left; }
+.login-brand-lockup .login-logo { width:120px; }
+@media (max-width:760px) {
+  .password-reset-card { align-self:flex-end; }
+}
+@media (min-width:761px) {
+  .login-page { align-items:center; justify-content:center; }
+  .password-reset-card, .login-card { align-self:center; margin:0 auto; }
+  .login-brand-lockup .login-logo { width:132px; }
+}
+
+/* Reset-password forms render Django's plain widgets; give them the same look as the login fields. */
+.password-reset-card .login-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+  width:100%; min-height:39px; padding:0 12px; border:1.5px solid #c7cfda; border-radius:8px;
+  color:#202b40; background:#fff; font:inherit; font-size:12px; box-sizing:border-box;
+}
+.password-reset-card .login-form input:focus { border-color:#397ded; outline:2px solid #397ded33; outline-offset:0; }
+.password-reset-card .login-form ul { margin:6px 0 0; padding-left:18px; color:#758197; font-size:10px; line-height:1.5; }
+body[data-theme="dark"] .password-reset-card .login-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]) {
+  color:#f0f4fa; background:#111d2d; border-color:#40536d;
 }
