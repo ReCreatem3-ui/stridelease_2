@@ -1,17 +1,44 @@
 from pathlib import Path
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django import forms
 from django.db.models import Q
 
 from .models import Document, Expense, Lease, MaintenanceRequest, Payment, Property, Tenant, Unit
 from .permissions import accessible_properties
+from .currency import exchange_rate
 
 
 class StyledModelForm(forms.ModelForm):
+    currency_fields = ()
+
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.display_currency = "PHP"
+        self.currency_rate = Decimal("1")
+        if user is not None:
+            from .models import UserPreference
+
+            preferences, _created = UserPreference.objects.get_or_create(user=user)
+            self.display_currency = preferences.currency
+            self.currency_rate, _metadata = exchange_rate(self.display_currency)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-input"
+        for field_name in self.currency_fields:
+            if field_name not in self.fields:
+                continue
+            field = self.fields[field_name]
+            field.label = f"{field.label} ({self.display_currency})"
+            if self.display_currency != "PHP" and self.currency_rate is None:
+                field.help_text = "Exchange rate unavailable. This amount cannot be entered or edited until rates are available."
+                if not self.is_bound:
+                    self.initial[field_name] = None
+            elif not self.is_bound and self.instance and self.instance.pk:
+                original = getattr(self.instance, field_name, None)
+                if original is not None:
+                    self.initial[field_name] = (Decimal(str(original)) * self.currency_rate).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
         if user is not None:
             if "property" in self.fields:
                 self.fields["property"].queryset = accessible_properties(user)
@@ -22,6 +49,23 @@ class StyledModelForm(forms.ModelForm):
             if "lease" in self.fields:
                 self.fields["lease"].queryset = Lease.objects.filter(unit__property__in=accessible_properties(user))
 
+    def clean(self):
+        cleaned_data = super().clean()
+        for field_name in self.currency_fields:
+            amount = cleaned_data.get(field_name)
+            if amount is None or self.display_currency == "PHP":
+                continue
+            if self.currency_rate is None:
+                self.add_error(field_name, "Exchange rates are unavailable. Please try again later.")
+                continue
+            try:
+                cleaned_data[field_name] = (Decimal(str(amount)) / self.currency_rate).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+            except (InvalidOperation, TypeError, ValueError, ZeroDivisionError):
+                self.add_error(field_name, "This amount could not be converted to the platform base currency.")
+        return cleaned_data
+
 
 class PropertyForm(StyledModelForm):
     class Meta:
@@ -30,6 +74,7 @@ class PropertyForm(StyledModelForm):
 
 
 class UnitForm(StyledModelForm):
+    currency_fields = ("monthly_rent",)
     class Meta:
         model = Unit
         fields = ["property", "unit_number", "monthly_rent", "status", "floor", "sq_ft", "base_tax_rate"]
@@ -56,6 +101,7 @@ class TenantForm(StyledModelForm):
 
 
 class LeaseForm(StyledModelForm):
+    currency_fields = ("monthly_rent",)
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, user=user, **kwargs)
         if user is not None and not kwargs.get("instance"):
@@ -83,6 +129,7 @@ class LeaseForm(StyledModelForm):
 
 
 class PaymentForm(StyledModelForm):
+    currency_fields = ("amount",)
     class Meta:
         model = Payment
         fields = ["lease", "payment_date", "amount", "status", "notes"]
@@ -120,6 +167,7 @@ class MaintenanceRequestForm(StyledModelForm):
 
 
 class ExpenseForm(StyledModelForm):
+    currency_fields = ("amount",)
     class Meta:
         model = Expense
         fields = ["property", "unit", "category", "expense_date", "amount", "notes"]
