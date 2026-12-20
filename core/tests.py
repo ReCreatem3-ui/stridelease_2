@@ -423,6 +423,15 @@ class AccountSwitcherTests(TestCase):
         self.assertContains(response, f'value="{self.tenant.email}"')
         self.assertContains(response, 'value="tenant" checked')
 
+    def test_authenticated_user_can_open_add_another_account_login_form(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("login"), {"add_account": "1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add another account to this device")
+        self.assertContains(response, 'name="username"')
+        self.assertContains(response, 'name="password"')
+        self.assertNotContains(response, 'data-account-switcher-toggle')
+
     def test_account_switcher_does_not_embed_passwords_or_tokens(self):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("dashboard"))
