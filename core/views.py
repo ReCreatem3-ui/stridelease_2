@@ -4,10 +4,10 @@ import json
 from decimal import Decimal
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Sum
+from django.db.models import Count, Q, Sum
 from django.conf import settings as django_settings
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.core.paginator import Paginator
@@ -64,6 +64,44 @@ def sign_up(request):
 def dashboard(request):
     if hasattr(request.user, "tenant_account"):
         return redirect("tenant_portal")
+
+    if request.user.is_staff:
+        UserPreference.objects.get_or_create(user=request.user)
+        today = timezone.localdate()
+        active_leases = Lease.objects.filter(
+            status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
+            end_date__gte=today,
+        )
+        month_collected = Payment.objects.filter(
+            payment_date__year=today.year,
+            payment_date__month=today.month,
+            status=Payment.Status.PAID,
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        expected_rent = active_leases.aggregate(total=Sum("monthly_rent"))["total"] or Decimal("0.00")
+        unit_count = Unit.objects.count()
+        occupied_count = active_leases.values("unit_id").distinct().count()
+        context = {
+            "active_page": "dashboard",
+            "platform_user_count": get_user_model().objects.count(),
+            "platform_property_count": Property.objects.count(),
+            "platform_tenant_count": Tenant.objects.count(),
+            "platform_active_lease_count": active_leases.count(),
+            "platform_month_collected": month_collected,
+            "platform_expected_rent": expected_rent,
+            "platform_occupancy": round(occupied_count * 100 / unit_count) if unit_count else 0,
+            "platform_open_maintenance_count": MaintenanceRequest.objects.exclude(
+                status=MaintenanceRequest.Status.DONE
+            ).count(),
+            "recent_properties": Property.objects.select_related("owner").annotate(
+                unit_count=Count("units")
+            ).order_by("-created_at")[:6],
+            "recent_activity": ActionLog.objects.select_related("user").all()[:8],
+            "recent_maintenance": MaintenanceRequest.objects.select_related(
+                "unit__property"
+            ).exclude(status=MaintenanceRequest.Status.DONE)[:5],
+        }
+        return render(request, "admin_dashboard.html", context)
+
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
     landing_routes = {
         UserPreference.LandingPage.PORTFOLIO: "portfolio",
@@ -901,10 +939,25 @@ def tenant_portal(request):
     if account is None:
         return redirect("dashboard")
     tenant = account.tenant
+    UserPreference.objects.get_or_create(user=request.user)
     leases = Lease.objects.filter(tenant=tenant).select_related("unit__property").order_by("-start_date")
     active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
     payments = Payment.objects.filter(lease__tenant=tenant).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
-    maintenance_requests = MaintenanceRequest.objects.filter(unit__leases__tenant=tenant).select_related("unit__property").distinct().order_by("-created_at")[:30]
+    maintenance_queryset = MaintenanceRequest.objects.filter(
+        unit__leases__tenant=tenant
+    ).select_related("unit__property").distinct().order_by("-created_at")
+    maintenance_requests = maintenance_queryset[:30]
+    outstanding_total = Payment.objects.filter(
+        lease__tenant=tenant,
+        status__in=[Payment.Status.PENDING, Payment.Status.OVERDUE],
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    paid_total = Payment.objects.filter(
+        lease__tenant=tenant,
+        status=Payment.Status.PAID,
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    open_maintenance_count = maintenance_queryset.exclude(
+        status=MaintenanceRequest.Status.DONE
+    ).count()
     if request.method == "POST":
         issue = request.POST.get("issue", "").strip()
         details = request.POST.get("details", "").strip()
@@ -921,4 +974,6 @@ def tenant_portal(request):
     return render(request, "tenant_portal.html", {
         "tenant": tenant, "leases": leases, "active_lease": active_lease,
         "payments": payments, "maintenance_requests": maintenance_requests,
+        "outstanding_total": outstanding_total, "paid_total": paid_total,
+        "open_maintenance_count": open_maintenance_count,
     })
