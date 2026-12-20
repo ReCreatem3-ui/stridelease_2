@@ -220,6 +220,9 @@ class Command(BaseCommand):
                         notes=f"Demo {category.lower()} expense · {first:%b %Y}",
                     )
 
+        MaintenanceRequest.objects.filter(unit__property__owner=user).delete()
+        RenewalNotice.objects.filter(lease__unit__property__owner=user).delete()
+
         maintenance_specs = [
             ("101", "Kitchen sink leak", "URGENT", "Tenant reported a slow leak beneath the sink. Plumber scheduled for inspection.", "OPEN"),
             ("102", "Bathroom exhaust fan replacement", "NORMAL", "Replacement part received; technician visit confirmed.", "IN_PROGRESS"),
