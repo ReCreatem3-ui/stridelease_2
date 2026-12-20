@@ -38,12 +38,28 @@ def console(request):
         tab = "overview"
 
     User = get_user_model()
-    users = User.objects.all().order_by("username")
-    if request.GET.get("q"):
-        query = request.GET["q"].strip()[:100]
-        users = users.filter(username__icontains=query) | users.filter(email__icontains=query)
-    users = list(users[:200])
-    for account in users:
+    users = User.objects.select_related("tenant_account__tenant").all().order_by("username")
+    account_query = request.GET.get("q", "").strip()[:100]
+    account_role_filter = request.GET.get("role", "").strip()
+    account_status_filter = request.GET.get("status", "").strip()
+    if account_query:
+        users = users.filter(
+            Q(username__icontains=account_query) | Q(email__icontains=account_query)
+        )
+    if account_role_filter == "administrator":
+        users = users.filter(is_staff=True).exclude(tenant_account__isnull=False)
+    elif account_role_filter == "manager":
+        users = users.filter(is_staff=False).exclude(tenant_account__isnull=False)
+    elif account_role_filter == "tenant":
+        users = users.filter(tenant_account__isnull=False)
+    if account_status_filter == "active":
+        users = users.filter(is_active=True)
+    elif account_status_filter == "inactive":
+        users = users.filter(is_active=False)
+    account_paginator = Paginator(users, 25)
+    account_page = account_paginator.get_page(request.GET.get("account_page", 1))
+    accounts = list(account_page.object_list)
+    for account in accounts:
         account.console_role = _account_role(account)
 
     properties = Property.objects.select_related("owner").annotate(
@@ -81,7 +97,7 @@ def console(request):
     context = {
         "active_page": "admin_console",
         "tab": tab,
-        "accounts": users,
+        "accounts": accounts,\n        "account_page": account_page,\n        "account_total": account_paginator.count,\n        "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
