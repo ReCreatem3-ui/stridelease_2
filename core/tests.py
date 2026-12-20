@@ -797,3 +797,73 @@ class UserPreferenceTests(TestCase):
         response = self.client.get(reverse("notifications"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["notifications"], [])
+
+
+class RoleSpecificDashboardTests(TestCase):
+    def test_staff_account_receives_platform_wide_dashboard(self):
+        admin = get_user_model().objects.create_user(
+            username="platform-admin", password="safe-test-password", is_staff=True
+        )
+        prop = Property.objects.create(owner=admin, name="Admin View Plaza", address="1 Platform Road")
+        unit = Unit.objects.create(property=prop, unit_number="A1", sq_ft=800)
+        tenant = Tenant.objects.create(owner=admin, company_name="Platform Tenant")
+        Lease.objects.create(
+            unit=unit, tenant=tenant, start_date=date.today(),
+            end_date=date.today() + timedelta(days=90), monthly_rent=Decimal("18000.00")
+        )
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "admin_dashboard.html")
+        self.assertContains(response, "Platform overview")
+        self.assertContains(response, "Admin View Plaza")
+        self.assertEqual(response.context["platform_user_count"], 1)
+        self.assertEqual(response.context["platform_property_count"], 1)
+
+    def test_tenant_dashboard_shows_only_linked_tenant_summary(self):
+        tenant_user = get_user_model().objects.create_user(
+            username="portal-tenant", password="safe-test-password"
+        )
+        owner = get_user_model().objects.create_user(username="portal-owner")
+        prop = Property.objects.create(owner=owner, name="Tenant Home", address="2 Rental Road")
+        unit = Unit.objects.create(property=prop, unit_number="T1", sq_ft=650)
+        tenant = Tenant.objects.create(owner=owner, company_name="Portal Tenant Co")
+        TenantAccount.objects.create(user=tenant_user, tenant=tenant)
+        lease = Lease.objects.create(
+            unit=unit, tenant=tenant, start_date=date.today() - timedelta(days=20),
+            end_date=date.today() + timedelta(days=100), monthly_rent=Decimal("12000.00")
+        )
+        Payment.objects.create(
+            lease=lease, payment_date=date.today(), amount=Decimal("12000.00"),
+            status=Payment.Status.PAID
+        )
+        Payment.objects.create(
+            lease=lease, payment_date=date.today(), amount=Decimal("12000.00"),
+            status=Payment.Status.OVERDUE
+        )
+        self.client.force_login(tenant_user)
+
+        response = self.client.get(reverse("tenant_portal"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Outstanding rent")
+        self.assertContains(response, "Total paid")
+        self.assertContains(response, "Tenant Home")
+        self.assertEqual(response.context["outstanding_total"], Decimal("12000.00"))
+        self.assertEqual(response.context["paid_total"], Decimal("12000.00"))
+        self.assertEqual(response.context["open_maintenance_count"], 0)
+
+    def test_tenant_account_is_redirected_away_from_manager_dashboard(self):
+        tenant_user = get_user_model().objects.create_user(
+            username="portal-redirect", password="safe-test-password"
+        )
+        owner = get_user_model().objects.create_user(username="portal-redirect-owner")
+        tenant = Tenant.objects.create(owner=owner, company_name="Redirect Tenant")
+        TenantAccount.objects.create(user=tenant_user, tenant=tenant)
+        self.client.force_login(tenant_user)
+
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertRedirects(response, reverse("tenant_portal"))
