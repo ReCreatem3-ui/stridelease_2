@@ -155,6 +155,15 @@ class Command(BaseCommand):
                 )
                 leases.append((lease, tenant_index))
 
+        # Remove obsolete demo tenants only when no lease still references them.
+        # This keeps refreshes tidy without deleting tenants tied to legacy records.
+        Tenant.objects.filter(
+            owner=user,
+            leases__isnull=True,
+        ).exclude(
+            company_name__in=[company for company, _contact in TENANTS],
+        ).delete()
+
         # Replace only demo-owned ledger rows so repeated runs stay deterministic.
         Payment.objects.filter(lease__unit__property__owner=user).delete()
         Expense.objects.filter(property__owner=user).delete()
