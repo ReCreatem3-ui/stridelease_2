@@ -90,6 +90,11 @@ class AdministratorControlTests(TestCase):
 
         properties = self.client.get(reverse("admin_console"), {"tab": "properties"})
         self.assertContains(properties, 'data-confirm-title="Suspend this property?"')
+        self.client.post(reverse("admin_property_status", args=[Property.objects.get(name="Confirm House").pk]), {
+            "action": "suspend",
+            "reason": "Regression test only",
+        })
+        properties = self.client.get(reverse("admin_console"), {"tab": "properties"})
         self.assertContains(properties, 'data-confirm-title="Restore this property?"')
 
         configuration = self.client.get(reverse("admin_console"), {"tab": "configuration"})
