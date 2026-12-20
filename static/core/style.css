@@ -2084,3 +2084,32 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-console-page .admin-account-filter-actions .button { width:100%; text-align:center; }
   .admin-account-detail-page .admin-account-detail-grid { grid-template-columns:1fr; }
 }
+
+
+/* Admin Console property oversight */
+.admin-console-page .admin-property-filters {
+  display:grid; grid-template-columns:minmax(190px,2fr) minmax(150px,1fr) minmax(170px,1fr);
+  gap:12px; align-items:end; margin:18px 0 20px; padding:16px;
+  border:1px solid var(--line,#dce3ed); border-radius:12px; background:var(--surface,var(--white,#fff));
+}
+.admin-console-page .admin-property-filters label { display:grid; gap:6px; color:var(--muted,#66758a); font-size:12px; font-weight:700; }
+.admin-console-page .admin-property-filters input,
+.admin-console-page .admin-property-filters select {
+  width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line,#dce3ed);
+  border-radius:9px; background:var(--white,#fff); color:var(--text,#172337); font:inherit; font-size:13px;
+}
+.admin-console-page .admin-property-filter-actions { display:flex; gap:8px; grid-column:1/-1; }
+.admin-property-detail-page .admin-property-summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.admin-property-detail-page .admin-property-summary > div { padding:14px; border:1px solid var(--line,#dce3ed); border-radius:10px; }
+.admin-property-detail-page .admin-property-summary span { display:block; color:var(--muted,#66758a); font-size:12px; }
+.admin-property-detail-page .admin-property-summary strong { display:block; margin-top:5px; color:var(--text,#172337); font-size:20px; }
+@media(max-width:900px) {
+  .admin-console-page .admin-property-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-property-detail-page .admin-property-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .admin-console-page .admin-property-filters { grid-template-columns:1fr; padding:13px; }
+  .admin-console-page .admin-property-filter-actions { flex-direction:column; }
+  .admin-console-page .admin-property-filter-actions .button { width:100%; text-align:center; }
+  .admin-property-detail-page .admin-property-summary { grid-template-columns:1fr 1fr; }
+}

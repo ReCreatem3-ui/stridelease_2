@@ -56,6 +56,36 @@ def account_detail(request, user_id):
 
 
 @_platform_admin_required
+def property_detail(request, property_id):
+    prop = get_object_or_404(
+        Property.objects.select_related("owner", "suspended_by").annotate(
+            unit_count=Count("units", distinct=True),
+            member_count=Count("memberships", distinct=True),
+            tenant_count=Count("units__leases__tenant", distinct=True),
+            lease_count=Count("units__leases", distinct=True),
+        ),
+        pk=property_id,
+    )
+    units = Unit.objects.filter(property=prop).prefetch_related(
+        "leases__tenant", "maintenance_requests"
+    ).order_by("unit_number")
+    memberships = PropertyMembership.objects.filter(property=prop).select_related(
+        "user", "invited_by"
+    ).order_by("user__username")
+    activity = ActionLog.objects.filter(
+        payload_snapshot__property_id=prop.pk
+    ).select_related("user").order_by("-created_at")[:25]
+    return render(request, "admin_property_detail.html", {
+        "active_page": "admin_console",
+        "property": prop,
+        "units": units,
+        "memberships": memberships,
+        "activity": activity,
+        "activity_count": ActionLog.objects.filter(payload_snapshot__property_id=prop.pk).count(),
+    })
+
+
+@_platform_admin_required
 def console(request):
     tab = request.GET.get("tab", "overview")
     if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration"}:
@@ -86,10 +116,29 @@ def console(request):
     for account in accounts:
         account.console_role = _account_role(account)
 
-    properties = Property.objects.select_related("owner").annotate(
+    properties_queryset = Property.objects.select_related("owner").annotate(
         unit_count=Count("units", distinct=True),
         member_count=Count("memberships", distinct=True),
-    ).order_by("name")[:200]
+        tenant_count=Count("units__leases__tenant", distinct=True),
+        lease_count=Count("units__leases", distinct=True),
+    ).order_by("name")
+    property_query = request.GET.get("property_q", "").strip()[:100]
+    property_status_filter = request.GET.get("property_status", "").strip()
+    property_owner_filter = request.GET.get("property_owner", "").strip()
+    if property_query:
+        properties_queryset = properties_queryset.filter(
+            Q(name__icontains=property_query) | Q(address__icontains=property_query)
+            | Q(owner__username__icontains=property_query) | Q(owner__email__icontains=property_query)
+        )
+    if property_status_filter == "active":
+        properties_queryset = properties_queryset.filter(is_suspended=False)
+    elif property_status_filter == "suspended":
+        properties_queryset = properties_queryset.filter(is_suspended=True)
+    if property_owner_filter.isdigit():
+        properties_queryset = properties_queryset.filter(owner_id=int(property_owner_filter))
+    property_paginator = Paginator(properties_queryset, 25)
+    property_page = property_paginator.get_page(request.GET.get("property_page", 1))
+    properties = property_page.object_list
     memberships = PropertyMembership.objects.select_related(
         "property", "user", "invited_by"
     ).order_by("property__name", "user__username")[:300]
@@ -127,6 +176,10 @@ def console(request):
         "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
+        "property_page": property_page,
+        "property_total": property_paginator.count,
+        "property_filters": {"q": property_query, "status": property_status_filter, "owner": property_owner_filter},
+        "property_owners": User.objects.filter(properties__isnull=False).distinct().order_by("username"),
         "memberships": memberships,
         "audit_entries": audit_page.object_list,
         "audit_page": audit_page,
