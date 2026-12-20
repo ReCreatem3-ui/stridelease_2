@@ -7,7 +7,7 @@
 <div class="page-heading">
   <div><p class="eyebrow">ADMINISTRATION</p><h1>Platform overview</h1><p class="heading-subtitle">A live view of activity across StrideLease.</p></div>
   {% include "includes/brand_lockup.html" %}
-  <a class="button button-primary" href="/admin/">Open Admin Console</a>
+  <a class="button button-primary" href="{% url 'admin_console' %}">Open Admin Console</a>
 </div>
 <div class="metric-grid">
   <article class="metric-card"><div class="metric-top"><span class="metric-label">User accounts</span></div><div class="metric-value">{{ platform_user_count }}</div><div class="metric-foot">Registered accounts</div></article>
