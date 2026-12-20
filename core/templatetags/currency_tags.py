@@ -50,3 +50,20 @@ def money0(value, currency="PHP"):
     formatted = number_format(abs(amount), decimal_pos=places, use_l10n=True, force_grouping=True)
     sign = "-" if amount < 0 else ""
     return f"{sign}{symbol}{formatted}"
+
+
+@register.simple_tag
+def currency_rate_status(currency="PHP"):
+    """Describe the rate timestamp used for the selected display currency."""
+    from core.currency import exchange_rate
+
+    target = str(currency or "PHP").upper()
+    if target == "PHP":
+        return "Base currency: no conversion required."
+    _rate, metadata = exchange_rate(target)
+    if not metadata:
+        return "Exchange rates are temporarily unavailable; converted amounts show as —."
+    if metadata.get("stale"):
+        return "Using the last available exchange rate; provider refresh is unavailable."
+    as_of = metadata.get("as_of") or "the provider's latest published rate"
+    return f"Exchange rate timestamp: {as_of}."
