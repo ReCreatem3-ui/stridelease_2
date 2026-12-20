@@ -136,9 +136,30 @@ document.addEventListener("DOMContentLoaded", () => {
 <label>Default currency</label><select name="default_currency">{% for value,label in currency_choices %}<option value="{{ value }}" {% if configuration.default_currency == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
 <label>Default lease duration</label><select name="default_lease_duration">{% for value,label in lease_duration_choices %}<option value="{{ value }}" {% if configuration.default_lease_duration == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
 <label>Default maintenance priority</label><select name="default_maintenance_priority">{% for value,label in maintenance_priority_choices %}<option value="{{ value }}" {% if configuration.default_maintenance_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<label><input type="checkbox" name="announcement_enabled" {% if configuration.announcement_enabled %}checked{% endif %}> Enable platform announcement</label>
-<label>Announcement message</label><input name="announcement_message" maxlength="240" value="{{ configuration.announcement_message }}">
-<button class="button button-primary" type="submit">Save configuration</button></form></section>
+<section class="admin-announcement-manager" aria-labelledby="announcement-manager-title">
+<div class="admin-announcement-heading"><div><h3 id="announcement-manager-title">Platform announcement</h3><p>Publish a short notice to authenticated workspace users. You can update or turn it off at any time.</p></div>
+<span class="admin-announcement-status {% if configuration.announcement_enabled and configuration.announcement_message %}is-published{% else %}is-off{% endif %}">{% if configuration.announcement_enabled and configuration.announcement_message %}Published{% else %}Not published{% endif %}</span></div>
+<label class="admin-announcement-toggle"><input type="checkbox" name="announcement_enabled" data-announcement-toggle {% if configuration.announcement_enabled %}checked{% endif %}> Publish announcement</label>
+<label for="platform-announcement-message">Announcement message</label>
+<textarea id="platform-announcement-message" name="announcement_message" maxlength="240" rows="3" data-announcement-message placeholder="Write a concise platform-wide announcement...">{{ configuration.announcement_message }}</textarea>
+<div class="admin-announcement-meta"><span data-announcement-count>{{ configuration.announcement_message|length }}/240 characters</span><span>Text only · displayed across the workspace</span></div>
+<div class="admin-announcement-preview"><span>Live preview</span><p data-announcement-preview>{% if configuration.announcement_message %}{{ configuration.announcement_message }}{% else %}Your announcement preview will appear here.{% endif %}</p></div>
+</section>
+<button class="button button-primary" type="submit">Save configuration</button></form>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const message = document.querySelector("[data-announcement-message]");
+  const count = document.querySelector("[data-announcement-count]");
+  const preview = document.querySelector("[data-announcement-preview]");
+  if (!message || !count || !preview) return;
+  const updatePreview = () => {
+    count.textContent = message.value.length + "/240 characters";
+    preview.textContent = message.value.trim() || "Your announcement preview will appear here.";
+  };
+  message.addEventListener("input", updatePreview);
+  updatePreview();
+});
+</script></section>
 {% endif %}
 </div>
 {% endblock %}
