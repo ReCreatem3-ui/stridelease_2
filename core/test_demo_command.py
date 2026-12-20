@@ -33,6 +33,19 @@ class DemoAccountCommandTests(TestCase):
         self.assertIn(today, recent_dates)
         self.assertIn(today - timedelta(days=1), recent_dates)
         self.assertIn(today - timedelta(days=2), recent_dates)
+        
+        # The public login form accepts the seeded account's email and manager role.
+        response = self.client.post(
+            "/accounts/login/",
+            {
+                "username": "demo@stridelease.local",
+                "password": "test-demo-password",
+                "role": "manager",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), demo.pk)
+
 
         # A separate account must not inherit any of the demo portfolio.
         another_user = User.objects.create_user(username="separate-manager")
