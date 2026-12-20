@@ -30,6 +30,10 @@ def _display_amount(value, currency):
 @register.filter
 def money(value, currency="PHP"):
     """Convert a PHP-stored amount, then format it in the selected currency."""
+    try:
+        Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return ""
     amount = _display_amount(value, currency)
     if amount is None:
         return "—"
@@ -42,6 +46,10 @@ def money(value, currency="PHP"):
 @register.filter
 def money0(value, currency="PHP"):
     """Like money but drops cents when the converted amount is a whole number."""
+    try:
+        Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return ""
     amount = _display_amount(value, currency)
     if amount is None:
         return "—"
