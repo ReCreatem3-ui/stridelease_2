@@ -9,13 +9,13 @@
 
   <section class="login-card">
     <h1>Welcome back</h1>
-    <p class="login-subtitle">{% if request.GET.add_account %}Add another account to this device{% else %}Sign in to your StrideLease account{% endif %}</p>
+    <p class="login-subtitle">{% if add_account_mode %}Add another account to this device{% else %}Sign in to your StrideLease account{% endif %}</p>
     <form method="post" class="login-form" novalidate>{% csrf_token %}
       {% if form.non_field_errors %}<div class="login-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       <fieldset class="login-role-switch">
         <legend class="visually-hidden">Account type</legend>
         <label class="login-role-option">
-          <input type="radio" name="role" value="manager" {% if request.GET.role == "manager" or not request.GET.role and form.role.value == "manager" %}checked{% endif %}>
+          <input type="radio" name="role" value="manager" {% if remembered_account_role == "manager" or not request.GET.role and form.role.value == "manager" %}checked{% endif %}>
           <span>Property Manager</span>
         </label>
         <label class="login-role-option">
@@ -29,7 +29,7 @@
       </fieldset>
       <div class="field-group">
         <label for="{{ form.username.id_for_label }}">Email</label>
-        <input class="form-input" type="email" name="username" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:request.GET.account_email|default:'' }}" autocomplete="username" inputmode="email" placeholder="Juan@stridelease.example" required autofocus>
+        <input class="form-input" type="email" name="username" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default:remembered_account_email|default:'' }}" autocomplete="username" inputmode="email" placeholder="Juan@stridelease.example" required autofocus>
         {% for error in form.username.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
       <div class="field-group login-password-group">
