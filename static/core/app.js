@@ -386,13 +386,13 @@
   const dates = JSON.parse(datesNode.textContent);
   const values = JSON.parse(valuesNode.textContent);
   const width = 700, height = 190, left = 8, right = 692, top = 14, bottom = 164;
-  const max = Math.max(...values, 1) * 1.18;
+  const max = Math.max(...values.filter((value) => value !== null), 1) * 1.18;
   const points = values.map((value, index) => {
     const x = left + (labels.length < 2 ? 0 : (right - left) * index / (labels.length - 1));
-    const y = bottom - (value / max) * (bottom - top);
+    const y = value === null ? bottom : bottom - (value / max) * (bottom - top);
     return [x, y];
   });
-  const line = points.map((point) => point.join(",")).join(" ");
+  const line = points.filter((point, index) => values[index] !== null).map((point) => point.join(",")).join(" ");
   const area = left + "," + bottom + " " + line + " " + right + "," + bottom;
   chart.innerHTML =
     '<defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>' +
@@ -400,7 +400,7 @@
     '<polygon points="' + area + '" fill="url(#cash-fill)"/>' +
     '<polyline points="' + line + '" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<line data-chart-guide x1="' + (points[0]?.[0] || left) + '" y1="' + top + '" x2="' + (points[0]?.[0] || left) + '" y2="' + bottom + '" stroke="#3b82f6" stroke-opacity=".55" stroke-dasharray="3 4" visibility="hidden"/>' +
-    points.map(([x,y],index) => '<circle data-chart-point="' + index + '" cx="' + x + '" cy="' + y + '" r="4.5" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>').join("") +
+    points.map(([x,y],index) => values[index] === null ? "" : '<circle data-chart-point="' + index + '" cx="' + x + '" cy="' + y + '" r="4.5" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>').join("") +
     '<rect data-chart-hit-area x="' + left + '" y="' + top + '" width="' + (right-left) + '" height="' + (bottom-top) + '" fill="transparent" style="cursor:crosshair;touch-action:pan-y"/>';
   labelsTarget.innerHTML = labels.map((label) => '<span>' + label + '</span>').join("");
 
@@ -422,7 +422,7 @@
     });
     guide.setAttribute("x1", x); guide.setAttribute("x2", x); guide.setAttribute("visibility", "visible");
     dateNode.textContent = dates[selectedIndex] || labels[selectedIndex];
-    amountNode.textContent = formatter.format(Number(values[selectedIndex] || 0));
+    amountNode.textContent = values[selectedIndex] === null ? "—" : formatter.format(Number(values[selectedIndex]));
     tooltip.hidden = false;
     const rect = chartWrap.getBoundingClientRect();
     const tipWidth = Math.min(180, rect.width - 16);
