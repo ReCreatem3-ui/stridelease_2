@@ -17,10 +17,24 @@ from .models import ActionLog, Lease, MaintenanceRequest, PlatformConfiguration,
 def _platform_admin_required(view_func):
     @login_required
     def wrapped(request, *args, **kwargs):
-        if not request.user.is_staff or hasattr(request.user, "tenant_account"):
+        if not request.user.is_active or not request.user.is_staff or hasattr(request.user, "tenant_account"):
             return HttpResponseForbidden("Platform administrator access is required.")
         return view_func(request, *args, **kwargs)
     return wrapped
+
+
+def _lock_active_platform_administrators(User):
+    """Serialize sensitive changes to administrator accounts.
+
+    Locking the active administrator rows in a stable order prevents two
+    concurrent requests from both passing the last-admin check.
+    """
+    return list(
+        User.objects.select_for_update()
+        .filter(is_staff=True, is_active=True)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
 
 
 def _account_role(user):
@@ -210,6 +224,7 @@ def console(request):
 def set_account_status(request, user_id):
     User = get_user_model()
     with transaction.atomic():
+        _lock_active_platform_administrators(User)
         target = get_object_or_404(User.objects.select_for_update(), pk=user_id)
         action = request.POST.get("action")
         if action not in {"activate", "deactivate"}:
@@ -246,6 +261,7 @@ def set_account_status(request, user_id):
 @transaction.atomic
 def set_account_role(request, user_id):
     User = get_user_model()
+    _lock_active_platform_administrators(User)
     target = get_object_or_404(User.objects.select_for_update(), pk=user_id)
     role = request.POST.get("role")
     if role not in {"administrator", "manager", "tenant"}:
