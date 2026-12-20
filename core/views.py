@@ -941,7 +941,21 @@ def tenant_portal(request):
     leases = Lease.objects.filter(tenant=tenant).select_related("unit__property").order_by("-start_date")
     active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
     payments = Payment.objects.filter(lease__tenant=tenant).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
-    maintenance_requests = MaintenanceRequest.objects.filter(unit__leases__tenant=tenant).select_related("unit__property").distinct().order_by("-created_at")[:30]
+    maintenance_queryset = MaintenanceRequest.objects.filter(
+        unit__leases__tenant=tenant
+    ).select_related("unit__property").distinct().order_by("-created_at")
+    maintenance_requests = maintenance_queryset[:30]
+    outstanding_total = Payment.objects.filter(
+        lease__tenant=tenant,
+        status__in=[Payment.Status.PENDING, Payment.Status.OVERDUE],
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    paid_total = Payment.objects.filter(
+        lease__tenant=tenant,
+        status=Payment.Status.PAID,
+    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    open_maintenance_count = maintenance_queryset.exclude(
+        status=MaintenanceRequest.Status.DONE
+    ).count()
     if request.method == "POST":
         issue = request.POST.get("issue", "").strip()
         details = request.POST.get("details", "").strip()
@@ -958,4 +972,6 @@ def tenant_portal(request):
     return render(request, "tenant_portal.html", {
         "tenant": tenant, "leases": leases, "active_lease": active_lease,
         "payments": payments, "maintenance_requests": maintenance_requests,
+        "outstanding_total": outstanding_total, "paid_total": paid_total,
+        "open_maintenance_count": open_maintenance_count,
     })
