@@ -2,9 +2,9 @@ name: Django checks
 
 on:
   push:
-    branches: [main, feat/mobile-pwa]
+    branches: [main, feat/mobile-pwa, fix/demo-portfolio-mobile-pwa]
   pull_request:
-    branches: [main]
+    branches: [main, feat/mobile-pwa]
 
 permissions:
   contents: read
