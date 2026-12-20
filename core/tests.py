@@ -1111,3 +1111,40 @@ class AdminAnnouncementManagementTests(TestCase):
             self._configuration_payload(announcement_enabled="on"),
         )
         self.assertEqual(response.status_code, 403)
+
+
+class AdminAccountSafetyTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="account-safety-admin", password="safe-test-password", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+    def test_administrator_cannot_deactivate_own_account(self):
+        response = self.client.post(
+            reverse("admin_account_status", args=[self.admin.pk]),
+            {"action": "deactivate"},
+        )
+        self.assertRedirects(response, reverse("admin_console") + "?tab=accounts")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+        self.assertFalse(ActionLog.objects.filter(action_type="admin.account_deactivated").exists())
+
+    def test_administrator_cannot_demote_own_account(self):
+        response = self.client.post(
+            reverse("admin_account_role", args=[self.admin.pk]),
+            {"role": "manager"},
+        )
+        self.assertRedirects(response, reverse("admin_console") + "?tab=accounts")
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_staff)
+        self.assertFalse(ActionLog.objects.filter(action_type="admin.account_role_changed").exists())
+
+    def test_inactive_administrator_cannot_open_admin_console(self):
+        inactive_admin = get_user_model().objects.create_user(
+            username="inactive-console-admin", password="safe-test-password",
+            is_staff=True, is_active=False,
+        )
+        self.client.force_login(inactive_admin)
+        response = self.client.get(reverse("admin_console"))
+        self.assertEqual(response.status_code, 302)
