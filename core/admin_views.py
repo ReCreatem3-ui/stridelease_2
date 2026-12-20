@@ -153,7 +153,7 @@ def export_audit_csv(request):
 @_platform_admin_required
 def console(request):
     tab = request.GET.get("tab", "overview")
-    if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration"}:
+    if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration", "records"}:
         tab = "overview"
 
     User = get_user_model()
@@ -222,6 +222,24 @@ def console(request):
     membership_paginator = Paginator(memberships_queryset, 25)
     membership_page = membership_paginator.get_page(request.GET.get("membership_page", 1))
     memberships = membership_page.object_list
+    tenant_records_queryset = Tenant.objects.select_related("owner").order_by("company_name", "pk")
+    tenant_records_paginator = Paginator(tenant_records_queryset, 25)
+    tenant_records_page = tenant_records_paginator.get_page(request.GET.get("tenant_page", 1))
+
+    lease_records_queryset = Lease.objects.select_related(
+        "tenant", "unit__property"
+    ).order_by("-start_date", "-pk")
+    lease_records_paginator = Paginator(lease_records_queryset, 25)
+    lease_records_page = lease_records_paginator.get_page(request.GET.get("lease_page", 1))
+
+    maintenance_records_queryset = MaintenanceRequest.objects.exclude(
+        status=MaintenanceRequest.Status.DONE
+    ).select_related("unit__property").order_by("-created_at", "-pk")
+    maintenance_records_paginator = Paginator(maintenance_records_queryset, 25)
+    maintenance_records_page = maintenance_records_paginator.get_page(
+        request.GET.get("maintenance_page", 1)
+    )
+
     audit_queryset = ActionLog.objects.select_related("user").all()
     audit_query = request.GET.get("audit_q", "").strip()[:100]
     audit_action = request.GET.get("action", "").strip()[:80]
@@ -255,6 +273,12 @@ def console(request):
         "account_total": account_paginator.count,
         "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
+        "tenant_records_page": tenant_records_page,
+        "tenant_records_total": tenant_records_paginator.count,
+        "lease_records_page": lease_records_page,
+        "lease_records_total": lease_records_paginator.count,
+        "maintenance_records_page": maintenance_records_page,
+        "maintenance_records_total": maintenance_records_paginator.count,
         "properties": properties,
         "property_page": property_page,
         "property_total": property_paginator.count,
