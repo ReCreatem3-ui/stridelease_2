@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.models import (
     ActionLog, Expense, Lease, MaintenanceHistory, MaintenanceRequest,
-    Payment, Property, RenewalNotice, Tenant, Unit, UserPreference,
+    Payment, Property, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference,
 )
 
 
@@ -78,8 +78,48 @@ class Command(BaseCommand):
         user.first_name = "Alex"
         user.last_name = "Morgan"
         user.is_active = True
+        user.is_staff = False
+        user.is_superuser = False
         user.set_password(password)
         user.save()
+
+        # Dedicated platform administrator for demos; never grant superuser access.
+        admin_user, _ = User.objects.get_or_create(
+            username="stridelease-demo-admin",
+            defaults={
+                "email": "admin.demo@stridelease.local",
+                "first_name": "StrideLease",
+                "last_name": "Administrator",
+                "is_active": True,
+            },
+        )
+        admin_user.email = "admin.demo@stridelease.local"
+        admin_user.first_name = "StrideLease"
+        admin_user.last_name = "Administrator"
+        admin_user.is_active = True
+        admin_user.is_staff = True
+        admin_user.is_superuser = False
+        admin_user.set_password(password)
+        admin_user.save()
+
+        # A separate tenant login is linked to the seeded Northstar lease below.
+        tenant_user, _ = User.objects.get_or_create(
+            username="stridelease-demo-tenant",
+            defaults={
+                "email": "tenant.demo@stridelease.local",
+                "first_name": "Jamie",
+                "last_name": "Cruz",
+                "is_active": True,
+            },
+        )
+        tenant_user.email = "tenant.demo@stridelease.local"
+        tenant_user.first_name = "Jamie"
+        tenant_user.last_name = "Cruz"
+        tenant_user.is_active = True
+        tenant_user.is_staff = False
+        tenant_user.is_superuser = False
+        tenant_user.set_password(password)
+        tenant_user.save()
 
         today = timezone.localdate()
         property_specs = [
@@ -108,6 +148,27 @@ class Command(BaseCommand):
                 },
             )
             tenants[company] = tenant
+
+        demo_tenant = tenants["Northstar Design Studio"]
+        existing_tenant_link = TenantAccount.objects.filter(tenant=demo_tenant).first()
+        existing_user_link = TenantAccount.objects.filter(user=tenant_user).first()
+        if existing_tenant_link and existing_tenant_link.user_id != tenant_user.pk:
+            raise CommandError(
+                "Northstar Design Studio is already linked to another portal account; "
+                "refusing to replace that account."
+            )
+        if existing_user_link and existing_user_link.tenant_id != demo_tenant.pk:
+            raise CommandError(
+                "The demo tenant login is already linked to a different tenant; "
+                "refusing to change that association."
+            )
+        TenantAccount.objects.get_or_create(
+            user=tenant_user,
+            defaults={"tenant": demo_tenant},
+        )
+
+        UserPreference.objects.get_or_create(user=admin_user)
+        UserPreference.objects.get_or_create(user=tenant_user)
 
         for property_index, (property_name, prop) in enumerate(properties.items()):
             for local_index in range(12):
@@ -307,8 +368,9 @@ class Command(BaseCommand):
             ("Created" if created else "Refreshed")
             + " StrideLease demo account and sample portfolio."
         ))
-        self.stdout.write("Username: stridelease-demo")
-        self.stdout.write("Email: demo@stridelease.local")
+        self.stdout.write("Property Manager: stridelease-demo (demo@stridelease.local)")
+        self.stdout.write("Administrator: stridelease-demo-admin (admin.demo@stridelease.local)")
+        self.stdout.write("Tenant: stridelease-demo-tenant (tenant.demo@stridelease.local)")
         self.stdout.write("Password: the value supplied through STRIDELEASE_DEMO_PASSWORD / --password")
         self.stdout.write("Sample portfolio: 2 properties, 24 units, 22 tenants, 22 active leases.")
         self.stdout.write(f"Activity: {payment_count} monthly rent records across 12 months, plus 72 expenses and 12 maintenance requests.")
