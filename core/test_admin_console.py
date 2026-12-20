@@ -49,9 +49,16 @@ class AdminConsoleAccessTests(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
 
-    def test_last_active_admin_cannot_be_deactivated(self):
-        response = self.client.post(reverse("admin_account_status", args=[self.admin.pk]), {"action": "deactivate"})
+    def test_admin_can_deactivate_another_admin_but_not_self(self):
+        other_admin = get_user_model().objects.create_user(
+            username="console-second-admin", password="safe-test-password", is_staff=True
+        )
+        response = self.client.post(
+            reverse("admin_account_status", args=[other_admin.pk]), {"action": "deactivate"}
+        )
         self.assertRedirects(response, reverse("admin_console") + "?tab=accounts")
+        other_admin.refresh_from_db()
+        self.assertFalse(other_admin.is_active)
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
 
