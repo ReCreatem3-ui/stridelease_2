@@ -283,3 +283,9 @@ body[data-theme="dark"] .platform-announcement {
   background:var(--d-acc-bg);
 }
 body[data-theme="dark"] .platform-announcement-label { color:var(--d-acc2); }
+
+
+body[data-theme="dark"] .admin-confirm-dialog { color:var(--d-t1); background:var(--d-s1); border-color:var(--d-line2); }
+body[data-theme="dark"] .admin-confirm-content h2 { color:var(--d-t1); }
+body[data-theme="dark"] .admin-confirm-content p:not(.eyebrow) { color:var(--d-t2); }
+body[data-theme="dark"] .admin-confirm-actions .button:not(.button-primary) { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2); }
