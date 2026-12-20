@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, Tenant, TenantAccount, Unit, UserPreference
 
 
 class LandingPageTests(TestCase):
