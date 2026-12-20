@@ -18,7 +18,7 @@ from django.utils import timezone
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
-from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference
+from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, PlatformConfiguration, Property, PropertyMembership, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference
 from .permissions import accessible_properties, can_change_property, manager_account_required
 
 RECORD_CONFIG = {
@@ -54,6 +54,23 @@ def sign_up(request):
     form = SignUpForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
+        platform_config = PlatformConfiguration.objects.first()
+        UserPreference.objects.get_or_create(
+            user=user,
+            defaults={
+                "currency": platform_config.default_currency if platform_config else UserPreference.Currency.PHP,
+                "default_lease_duration": (
+                    platform_config.default_lease_duration
+                    if platform_config
+                    else UserPreference.LeaseDuration.TWELVE
+                ),
+                "default_maintenance_priority": (
+                    platform_config.default_maintenance_priority
+                    if platform_config
+                    else UserPreference.MaintenancePriority.NORMAL
+                ),
+            },
+        )
         login(request, user)
         messages.success(request, "Your account is ready. Welcome to Stridelease!")
         return redirect("dashboard")
