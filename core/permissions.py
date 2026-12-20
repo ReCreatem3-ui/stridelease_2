@@ -26,7 +26,7 @@ def accessible_properties(user):
         return Property.objects.none()
     if user.is_staff:
         return Property.objects.all()
-    return Property.objects.filter(
+    return Property.objects.filter(is_suspended=False).filter(
         Q(owner=user) | Q(memberships__user=user)
     ).distinct()
 
@@ -36,6 +36,8 @@ def role_for_property(user, property_obj):
         return None
     if user.is_staff:
         return "PLATFORM_ADMIN"
+    if property_obj.is_suspended:
+        return None
     if property_obj.owner_id == user.pk:
         return "OWNER"
     membership = PropertyMembership.objects.filter(

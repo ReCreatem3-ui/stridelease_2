@@ -16,7 +16,7 @@ def _team_properties(user):
         return Property.objects.all()
     if is_tenant_account(user):
         return Property.objects.none()
-    return Property.objects.filter(
+    return Property.objects.filter(is_suspended=False).filter(
         Q(owner=user)
         | Q(
             memberships__user=user,
@@ -34,6 +34,8 @@ def _team_access_level(user, property_obj):
     if user.is_staff:
         return "platform_admin"
     if is_tenant_account(user):
+        return None
+    if property_obj.is_suspended:
         return None
     if property_obj.owner_id == user.pk:
         return "owner"

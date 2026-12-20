@@ -981,19 +981,26 @@ def tenant_portal(request):
         return redirect("dashboard")
     tenant = account.tenant
     UserPreference.objects.get_or_create(user=request.user)
-    leases = Lease.objects.filter(tenant=tenant).select_related("unit__property").order_by("-start_date")
+    active_properties = Property.objects.filter(is_suspended=False)
+    leases = Lease.objects.filter(
+        tenant=tenant, unit__property__in=active_properties
+    ).select_related("unit__property").order_by("-start_date")
     active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
-    payments = Payment.objects.filter(lease__tenant=tenant).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
+    payments = Payment.objects.filter(
+        lease__tenant=tenant, lease__unit__property__in=active_properties
+    ).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
     maintenance_queryset = MaintenanceRequest.objects.filter(
-        unit__leases__tenant=tenant
+        unit__leases__tenant=tenant, unit__property__in=active_properties
     ).select_related("unit__property").distinct().order_by("-created_at")
     maintenance_requests = maintenance_queryset[:30]
     outstanding_total = Payment.objects.filter(
         lease__tenant=tenant,
+        lease__unit__property__in=active_properties,
         status__in=[Payment.Status.PENDING, Payment.Status.OVERDUE],
     ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     paid_total = Payment.objects.filter(
         lease__tenant=tenant,
+        lease__unit__property__in=active_properties,
         status=Payment.Status.PAID,
     ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
     open_maintenance_count = maintenance_queryset.exclude(

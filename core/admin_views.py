@@ -4,12 +4,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count
+from django.utils import timezone
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .models import ActionLog, Lease, MaintenanceRequest, Property, PropertyMembership, Tenant, TenantAccount, Unit
+from .models import ActionLog, Lease, MaintenanceRequest, PlatformConfiguration, Property, PropertyMembership, Tenant, TenantAccount, Unit
 
 
 def _platform_admin_required(view_func):
@@ -32,7 +33,7 @@ def _account_role(user):
 @_platform_admin_required
 def console(request):
     tab = request.GET.get("tab", "overview")
-    if tab not in {"overview", "accounts", "properties", "roles", "audit"}:
+    if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration"}:
         tab = "overview"
 
     User = get_user_model()
@@ -57,6 +58,7 @@ def console(request):
         "active_page": "admin_console",
         "tab": tab,
         "accounts": users,
+        "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
         "audit_entries": audit,
@@ -66,6 +68,10 @@ def console(request):
         "tenant_count": Tenant.objects.count(),
         "lease_count": Lease.objects.count(),
         "maintenance_count": MaintenanceRequest.objects.exclude(status=MaintenanceRequest.Status.DONE).count(),
+        "configuration": PlatformConfiguration.objects.first() or PlatformConfiguration(),
+        "currency_choices": PlatformConfiguration.Currency.choices,
+        "lease_duration_choices": PlatformConfiguration.LeaseDuration.choices,
+        "maintenance_priority_choices": PlatformConfiguration.MaintenancePriority.choices,
     }
     return render(request, "admin_console.html", context)
 
@@ -104,3 +110,120 @@ def set_account_status(request, user_id):
         )
     messages.success(request, f"Account {target.get_username()} {action}d.")
     return redirect(reverse("admin_console") + "?tab=accounts")
+
+
+@_platform_admin_required
+@require_POST
+@transaction.atomic
+def set_account_role(request, user_id):
+    User = get_user_model()
+    target = get_object_or_404(User.objects.select_for_update(), pk=user_id)
+    role = request.POST.get("role")
+    if role not in {"administrator", "manager", "tenant"}:
+        messages.error(request, "Choose a valid platform role.")
+        return redirect(reverse("admin_console") + "?tab=accounts")
+    if target.is_superuser:
+        messages.error(request, "Developer superuser accounts cannot be changed here.")
+        return redirect(reverse("admin_console") + "?tab=accounts")
+    if target.pk == request.user.pk and role != "administrator":
+        messages.error(request, "You cannot change your own Administrator role.")
+        return redirect(reverse("admin_console") + "?tab=accounts")
+    old_role = _account_role(target)
+    tenant_link = TenantAccount.objects.filter(user=target).first()
+    tenant_id = request.POST.get("tenant_id", "").strip()
+    tenant = None
+    if role == "tenant":
+        if target.properties.exists():
+            messages.error(request, "Transfer property ownership before assigning this account as a Tenant.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
+        if not tenant_id.isdigit():
+            messages.error(request, "Select a tenant record before assigning the Tenant role.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
+        tenant = get_object_or_404(Tenant, pk=int(tenant_id))
+        if TenantAccount.objects.filter(tenant=tenant).exclude(user=target).exists():
+            messages.error(request, "That tenant record is already linked to another account.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
+        if tenant_link and tenant_link.tenant_id != tenant.pk:
+            messages.error(request, "This account is already linked to a different tenant record.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
+    if tenant_link and role != "tenant" and request.POST.get("confirm_unlink_tenant") != "on":
+        messages.error(request, "Confirm tenant-account unlinking before changing this platform role.")
+        return redirect(reverse("admin_console") + "?tab=accounts")
+    if role != "administrator" and target.is_staff:
+        active_admins = User.objects.filter(is_staff=True, is_active=True).count()
+        if target.is_active and active_admins <= 1:
+            messages.error(request, "The last active Administrator cannot be demoted.")
+            return redirect(reverse("admin_console") + "?tab=accounts")
+    with transaction.atomic():
+        if role == "tenant" and not tenant_link:
+            TenantAccount.objects.create(user=target, tenant=tenant)
+        elif role != "tenant" and tenant_link:
+            tenant_link.delete()
+        if role == "tenant":
+            PropertyMembership.objects.filter(user=target).delete()
+        target.is_staff = role == "administrator"
+        target.save(update_fields=["is_staff"])
+        ActionLog.objects.create(user=request.user, action_type="admin.account_role_changed", payload_snapshot={
+            "target_user_id": target.pk, "target_username": target.get_username(),
+            "previous_role": old_role, "new_role": role.title(),
+            "tenant_id": tenant.pk if tenant else None,
+        })
+    messages.success(request, f"Updated {target.get_username()} to {role.title()}.")
+    return redirect(reverse("admin_console") + "?tab=accounts")
+
+
+@_platform_admin_required
+@require_POST
+@transaction.atomic
+def set_property_status(request, property_id):
+    prop = get_object_or_404(Property.objects.select_for_update(), pk=property_id)
+    action = request.POST.get("action")
+    if action not in {"suspend", "restore"}:
+        messages.error(request, "Choose a valid property action.")
+        return redirect(reverse("admin_console") + "?tab=properties")
+    reason = request.POST.get("reason", "").strip()[:240]
+    if action == "suspend" and not reason:
+        messages.error(request, "A reason is required to suspend a property.")
+        return redirect(reverse("admin_console") + "?tab=properties")
+    prop.is_suspended = action == "suspend"
+    prop.suspension_reason = reason if action == "suspend" else ""
+    prop.suspended_at = timezone.now() if action == "suspend" else None
+    prop.suspended_by = request.user if action == "suspend" else None
+    prop.save(update_fields=["is_suspended", "suspension_reason", "suspended_at", "suspended_by"])
+    ActionLog.objects.create(user=request.user, action_type="admin.property_suspended" if action == "suspend" else "admin.property_restored", payload_snapshot={
+        "property_id": prop.pk, "property_name": prop.name, "reason": reason,
+    })
+    status_label = "suspended" if action == "suspend" else "restored"
+    messages.success(request, f"{prop.name} {status_label}.")
+    return redirect(reverse("admin_console") + "?tab=properties")
+
+
+@_platform_admin_required
+@require_POST
+@transaction.atomic
+def update_platform_configuration(request):
+    fields = {
+        "default_currency": {value for value, _ in PlatformConfiguration.Currency.choices},
+        "default_lease_duration": {value for value, _ in PlatformConfiguration.LeaseDuration.choices},
+        "default_maintenance_priority": {value for value, _ in PlatformConfiguration.MaintenancePriority.choices},
+    }
+    values = {field: request.POST.get(field, "") for field in fields}
+    if any(values[field] not in choices for field, choices in fields.items()):
+        messages.error(request, "One or more configuration values are invalid.")
+        return redirect(reverse("admin_console") + "?tab=configuration")
+    config = PlatformConfiguration.objects.first() or PlatformConfiguration()
+    config.default_currency = values["default_currency"]
+    config.default_lease_duration = values["default_lease_duration"]
+    config.default_maintenance_priority = values["default_maintenance_priority"]
+    config.support_email = request.POST.get("support_email", "").strip()[:254]
+    config.announcement_message = request.POST.get("announcement_message", "").strip()[:240]
+    config.announcement_enabled = request.POST.get("announcement_enabled") == "on"
+    config.updated_by = request.user
+    config.save()
+    ActionLog.objects.create(user=request.user, action_type="admin.platform_configuration_updated", payload_snapshot={
+        "default_currency": config.default_currency, "default_lease_duration": config.default_lease_duration,
+        "default_maintenance_priority": config.default_maintenance_priority,
+        "announcement_enabled": config.announcement_enabled,
+    })
+    messages.success(request, "Platform configuration saved.")
+    return redirect(reverse("admin_console") + "?tab=configuration")
