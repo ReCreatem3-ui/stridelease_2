@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
 
 
 class LandingPageTests(TestCase):
@@ -867,3 +867,54 @@ class RoleSpecificDashboardTests(TestCase):
         response = self.client.get(reverse("dashboard"))
 
         self.assertRedirects(response, reverse("tenant_portal"))
+
+
+class AdminAuditActivityTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="audit-platform-admin", email="audit-admin@example.test",
+            password="safe-test-password", is_staff=True,
+        )
+        self.actor = get_user_model().objects.create_user(
+            username="audit-manager", email="audit-manager@example.test",
+            password="safe-test-password",
+        )
+        self.client.force_login(self.admin)
+
+    def test_audit_tab_filters_by_user_action_and_date(self):
+        matching = ActionLog.objects.create(
+            user=self.actor, action_type="admin.account_activated",
+            payload_snapshot={"target_username": "demo-manager"},
+        )
+        ActionLog.objects.create(
+            user=self.admin, action_type="admin.property_suspended",
+            payload_snapshot={"property_name": "Private Plaza"},
+        )
+
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "audit", "audit_q": "audit-manager",
+            "action": "admin.account_activated",
+            "date_from": matching.created_at.date().isoformat(),
+            "date_to": matching.created_at.date().isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["audit_entries"]), [matching])
+        self.assertContains(response, "demo-manager")
+        self.assertNotContains(response, "Private Plaza")
+
+    def test_audit_pagination_keeps_filters_and_limits_page_size(self):
+        for index in range(27):
+            ActionLog.objects.create(
+                user=self.actor, action_type="admin.account_activated",
+                payload_snapshot={"sequence": index},
+            )
+
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "audit", "audit_q": "audit-manager",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["audit_entries"]), 25)
+        self.assertTrue(response.context["audit_page"].has_next())
+        self.assertContains(response, "audit_q=audit-manager")

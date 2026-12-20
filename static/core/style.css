@@ -2022,3 +2022,34 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-console-page .admin-config-form { grid-template-columns:1fr; gap:7px; }
   .admin-console-page .admin-config-form > button { width:100%; }
 }
+
+
+/* Admin Console audit activity filters and history */
+.admin-console-page .admin-audit-filters {
+  display:grid; grid-template-columns:minmax(180px,2fr) minmax(170px,1.4fr) repeat(2,minmax(135px,1fr));
+  gap:12px; align-items:end; margin:18px 0 20px; padding:16px;
+  border:1px solid var(--line,#dce3ed); border-radius:12px; background:var(--surface,var(--white,#fff));
+}
+.admin-console-page .admin-audit-filters label { display:grid; gap:6px; color:var(--muted,#66758a); font-size:12px; font-weight:700; }
+.admin-console-page .admin-audit-filters input,
+.admin-console-page .admin-audit-filters select {
+  width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line,#dce3ed);
+  border-radius:9px; background:var(--white,#fff); color:var(--text,#172337); font:inherit; font-size:13px;
+}
+.admin-console-page .admin-audit-filter-actions { display:flex; gap:8px; align-items:center; grid-column:1/-1; }
+.admin-console-page .admin-audit-filter-actions .button,
+.admin-console-page .admin-audit-pagination .button { min-height:38px; padding:8px 13px; text-decoration:none; }
+.admin-console-page .admin-audit-payload {
+  max-width:440px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:var(--text,#172337);
+}
+.admin-console-page .admin-audit-pagination { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:16px; font-size:13px; }
+@media(max-width:900px) {
+  .admin-console-page .admin-audit-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .admin-console-page .admin-audit-filters { grid-template-columns:1fr; padding:13px; }
+  .admin-console-page .admin-audit-filter-actions { flex-direction:column; align-items:stretch; }
+  .admin-console-page .admin-audit-filter-actions .button { width:100%; text-align:center; }
+  .admin-console-page .admin-audit-pagination { justify-content:space-between; flex-wrap:wrap; }
+}

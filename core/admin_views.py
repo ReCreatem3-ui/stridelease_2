@@ -3,8 +3,9 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -52,7 +53,30 @@ def console(request):
     memberships = PropertyMembership.objects.select_related(
         "property", "user", "invited_by"
     ).order_by("property__name", "user__username")[:300]
-    audit = ActionLog.objects.select_related("user").all()[:100]
+    audit_queryset = ActionLog.objects.select_related("user").all()
+    audit_query = request.GET.get("audit_q", "").strip()[:100]
+    audit_action = request.GET.get("action", "").strip()[:80]
+    audit_date_from = request.GET.get("date_from", "").strip()
+    audit_date_to = request.GET.get("date_to", "").strip()
+
+    if audit_query:
+        audit_queryset = audit_queryset.filter(
+            Q(user__username__icontains=audit_query)
+            | Q(user__email__icontains=audit_query)
+            | Q(action_type__icontains=audit_query)
+        )
+    if audit_action:
+        audit_queryset = audit_queryset.filter(action_type=audit_action)
+
+    parsed_date_from = parse_date(audit_date_from)
+    parsed_date_to = parse_date(audit_date_to)
+    if parsed_date_from:
+        audit_queryset = audit_queryset.filter(created_at__date__gte=parsed_date_from)
+    if parsed_date_to:
+        audit_queryset = audit_queryset.filter(created_at__date__lte=parsed_date_to)
+
+    audit_paginator = Paginator(audit_queryset, 25)
+    audit_page = audit_paginator.get_page(request.GET.get("page", 1))
 
     context = {
         "active_page": "admin_console",
@@ -61,7 +85,16 @@ def console(request):
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
-        "audit_entries": audit,
+        "audit_entries": audit_page.object_list,
+        "audit_page": audit_page,
+        "audit_total": audit_paginator.count,
+        "audit_action_types": ActionLog.objects.order_by().values_list("action_type", flat=True).distinct(),
+        "audit_filters": {
+            "q": audit_query,
+            "action": audit_action,
+            "date_from": audit_date_from,
+            "date_to": audit_date_to,
+        },
         "account_count": User.objects.count(),
         "active_account_count": User.objects.filter(is_active=True).count(),
         "property_count": Property.objects.count(),
