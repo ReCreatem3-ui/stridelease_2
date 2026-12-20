@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Count
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .models import ActionLog, Lease, MaintenanceRequest, Property, PropertyMembership, Tenant, TenantAccount, Unit
@@ -82,13 +83,13 @@ def set_account_status(request, user_id):
 
         if target.pk == request.user.pk and action == "deactivate":
             messages.error(request, "You cannot deactivate your own administrator account.")
-            return redirect("admin_console?tab=accounts")
+            return redirect(reverse("admin_console") + "?tab=accounts")
 
         if target.is_staff and action == "deactivate":
             active_admins = User.objects.filter(is_staff=True, is_active=True).count()
             if target.is_active and active_admins <= 1:
                 messages.error(request, "The last active Administrator cannot be deactivated.")
-                return redirect("admin_console?tab=accounts")
+                return redirect(reverse("admin_console") + "?tab=accounts")
 
         target.is_active = action == "activate"
         target.save(update_fields=["is_active"])
@@ -102,4 +103,4 @@ def set_account_status(request, user_id):
             },
         )
     messages.success(request, f"Account {target.get_username()} {action}d.")
-    return redirect("admin_console?tab=accounts")
+    return redirect(reverse("admin_console") + "?tab=accounts")
