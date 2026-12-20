@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Property management, with a clearer view{% endblock %}
+{% block body_class %}public-landing{% endblock %}
+{% block auth_content %}
+<main class="landing-page">
+  <header class="landing-header">
+    <a class="landing-brand" href="{% url 'home' %}" aria-label="StrideLease home">
+      <span class="landing-brand-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span>
+      <span>stride<strong>lease</strong></span>
+    </a>
+    <nav class="landing-nav" aria-label="Main navigation">
+      <a class="landing-login-link" href="{% url 'login' %}">Log In</a>
+      <a class="landing-button landing-button-small" href="{% url 'login' %}">Get Started <span aria-hidden="true">→</span></a>
+    </nav>
+  </header>
+
+  <section class="landing-hero">
+    <div class="landing-copy">
+      <p class="landing-eyebrow"><span></span> COMMERCIAL PROPERTY, MADE CLEARER</p>
+      <h1>Make every part of your portfolio <em>work together.</em></h1>
+      <p class="landing-description">Keep leases, tenants, payments, and property activity in one clear workspace, so you can spend less time piecing things together.</p>
+      <div class="landing-actions">
+        <a class="landing-button" href="{% url 'login' %}">Get Started <span aria-hidden="true">→</span></a>
+        <a class="landing-text-link" href="{% url 'login' %}">Log In <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="landing-note"><span class="landing-check" aria-hidden="true">✓</span> One organized workspace for your properties</div>
+    </div>
+
+    <div class="landing-preview" aria-label="Illustration of the StrideLease portfolio dashboard">
+      <div class="preview-window">
+        <div class="preview-topbar">
+          <div class="preview-brand"><span class="preview-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span><strong>stride<span>lease</span></strong></div>
+          <span class="preview-period">Portfolio overview <i></i></span>
+          <span class="preview-avatar">A</span>
+        </div>
+        <div class="preview-content">
+          <div class="preview-heading"><div><small>YOUR WORKSPACE</small><h2>Portfolio overview</h2></div><span class="preview-date">This month⌄</span></div>
+          <div class="preview-metrics">
+            <article class="preview-metric"><span class="preview-metric-icon preview-blue" aria-hidden="true">⌂</span><small>Properties</small><strong>12</strong><span>Across your portfolio</span></article>
+            <article class="preview-metric"><span class="preview-metric-icon preview-green" aria-hidden="true">↗</span><small>Rent collected</small><strong>$48,250</strong><span class="preview-positive">This month</span></article>
+            <article class="preview-metric"><span class="preview-metric-icon preview-gold" aria-hidden="true">▤</span><small>Active leases</small><strong>38</strong><span>Lease records</span></article>
+          </div>
+          <div class="preview-lower">
+            <article class="preview-chart">
+              <div class="preview-card-heading"><div><strong>Cash flow</strong><small>Payment activity at a glance</small></div><span>6 months⌄</span></div>
+              <div class="preview-chart-area" aria-hidden="true">
+                <div class="preview-gridline"></div><div class="preview-gridline"></div><div class="preview-gridline"></div>
+                <svg viewBox="0 0 420 110" preserveAspectRatio="none"><defs><linearGradient id="preview-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4788ef" stop-opacity=".2"/><stop offset="1" stop-color="#4788ef" stop-opacity="0"/></linearGradient></defs><path class="preview-area" d="M0 85 C28 75 40 77 66 66 S112 72 140 51 S183 58 210 42 S250 49 280 31 S329 43 350 22 S390 30 420 10 V110 H0Z"/><path class="preview-line" d="M0 85 C28 75 40 77 66 66 S112 72 140 51 S183 58 210 42 S250 49 280 31 S329 43 350 22 S390 30 420 10"/></svg>
+              </div>
+              <div class="preview-months"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+            </article>
+            <article class="preview-reminders"><div class="preview-card-heading"><div><strong>Lease reminders</strong><small>Coming up soon</small></div><span>•••</span></div><div class="preview-reminder"><span class="preview-reminder-icon">JD</span><div><strong>Unit 204</strong><small>Lease ending soon</small></div><time>12 days</time></div><div class="preview-reminder"><span class="preview-reminder-icon preview-reminder-alt">MR</span><div><strong>Suite 3B</strong><small>Renewal to review</small></div><time>24 days</time></div></article>
+          </div>
+          <div class="preview-caption"><span></span> Sample workspace preview</div>
+        </div>
+      </div>
+      <div class="landing-float landing-float-top"><span class="float-icon">✓</span><span><strong>Everything in one place</strong><small>Built around your portfolio</small></span></div>
+      <div class="landing-float landing-float-bottom"><span class="float-icon float-icon-blue">↗</span><span><strong>Stay one step ahead</strong><small>Leases and payments, together</small></span></div>
+    </div>
+  </section>
+
+  <section class="landing-benefits" aria-label="StrideLease features">
+    <article><span class="benefit-icon benefit-properties" aria-hidden="true">⌂</span><div><h2>Know your properties</h2><p>Keep property and unit details organized in one place.</p></div></article>
+    <article><span class="benefit-icon benefit-leases" aria-hidden="true">▤</span><div><h2>Stay on top of leases</h2><p>Track lease records and see upcoming expirations.</p></div></article>
+    <article><span class="benefit-icon benefit-payments" aria-hidden="true">↗</span><div><h2>Follow your cash flow</h2><p>Record payments and review collection activity.</p></div></article>
+  </section>
+
+  <footer class="landing-footer">
+    <a class="landing-brand landing-footer-brand" href="{% url 'home' %}"><span class="landing-brand-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span><span>stride<strong>lease</strong></span></a>
+    <span>Clarity for your commercial property operations.</span>
+    <a href="{% url 'login' %}">Log In <span aria-hidden="true">→</span></a>
+  </footer>
+</main>
+{% endblock %}

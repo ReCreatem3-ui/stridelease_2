@@ -13,6 +13,24 @@ from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .models import Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
 
 
+class LandingPageTests(TestCase):
+    def test_homepage_is_public_and_links_to_login(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "COMMERCIAL PROPERTY, MADE CLEARER")
+        self.assertContains(response, reverse("login"))
+        self.assertNotContains(response, "Sign in to your account")
+
+    def test_authenticated_users_are_sent_to_their_workspace(self):
+        user = get_user_model().objects.create_user(username="landing-manager", password="safe-test-password")
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("home"))
+
+        self.assertRedirects(response, reverse("dashboard"))
+
+
 class DataStructureTests(TestCase):
     def test_expiry_tree_returns_leases_in_date_order(self):
         tree = LeaseExpiryTree()
