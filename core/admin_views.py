@@ -121,7 +121,10 @@ def console(request):
     context = {
         "active_page": "admin_console",
         "tab": tab,
-        "accounts": accounts,\n        "account_page": account_page,\n        "account_total": account_paginator.count,\n        "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
+        "accounts": accounts,
+        "account_page": account_page,
+        "account_total": account_paginator.count,
+        "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
