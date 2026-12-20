@@ -32,6 +32,30 @@ def _account_role(user):
 
 
 @_platform_admin_required
+def account_detail(request, user_id):
+    User = get_user_model()
+    account = get_object_or_404(User.objects.select_related("tenant_account__tenant"), pk=user_id)
+    account.console_role = _account_role(account)
+    owned_properties = Property.objects.filter(owner=account).annotate(
+        unit_count=Count("units", distinct=True),
+        member_count=Count("memberships", distinct=True),
+    ).order_by("name")
+    memberships = PropertyMembership.objects.filter(user=account).select_related(
+        "property", "invited_by"
+    ).order_by("property__name")
+    activity_filter = Q(user=account) | Q(payload_snapshot__target_user_id=account.pk)
+    activity = ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]
+    return render(request, "admin_account_detail.html", {
+        "active_page": "admin_console",
+        "account": account,
+        "owned_properties": owned_properties,
+        "memberships": memberships,
+        "activity": activity,
+        "activity_count": ActionLog.objects.filter(activity_filter).count(),
+    })
+
+
+@_platform_admin_required
 def console(request):
     tab = request.GET.get("tab", "overview")
     if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration"}:
