@@ -38,7 +38,7 @@
     <label class="settings-field"><span>Time format</span><select name="time_format"><option value="12h" {% if preferences.time_format == "12h" %}selected{% endif %}>12-hour</option><option value="24h" {% if preferences.time_format == "24h" %}selected{% endif %}>24-hour</option></select></label>
     <label class="settings-field"><span>Language</span><select name="language"><option value="en" {% if preferences.language == "en" %}selected{% endif %}>English</option><option value="fil" {% if preferences.language == "fil" %}selected{% endif %}>Filipino</option></select></label>
     <label class="settings-field"><span>Dashboard density</span><select name="dashboard_density"><option value="comfortable" {% if preferences.dashboard_density == "comfortable" %}selected{% endif %}>Comfortable</option><option value="compact" {% if preferences.dashboard_density == "compact" %}selected{% endif %}>Compact</option></select></label>
-    <p class="settings-note">Currency changes affect display preferences only. Existing lease, payment, and expense amounts are not converted.</p>
+    <p class="settings-note">New entries are still recorded in the platform base currency (PHP); the selected currency changes how those amounts are displayed.</p>
   </section>
 
   <section class="settings-reference-group">
