@@ -1792,3 +1792,60 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
 
 
 /* Additional dark-theme coverage for remaining application surfaces. */
+
+
+/* Desktop sidebar account actions; mobile drawer keeps its existing footer controls. */
+.desktop-sidebar-actions {
+  display:grid;
+  gap:5px;
+  margin-top:auto;
+  padding-top:14px;
+  border-top:1px solid #293650;
+}
+.desktop-sidebar-actions form { margin:0; }
+.desktop-sidebar-logout {
+  display:flex;
+  width:100%;
+  min-height:45px;
+  align-items:center;
+  gap:12px;
+  padding:0 11px;
+  border:0;
+  border-radius:8px;
+  color:#a9b4c7;
+  background:transparent;
+  font-size:13px;
+  font-weight:500;
+  text-align:left;
+  cursor:pointer;
+}
+.desktop-sidebar-logout:hover { color:#fff; background:rgba(255,255,255,.07); }
+.desktop-sidebar-logout span { width:19px; font-size:18px; text-align:center; }
+@media(max-width:760px) {
+  .desktop-sidebar-actions { display:none; }
+}
+
+
+/* Admin Console remains visible to every role, but is clearly restricted for non-admins. */
+.nav-link-disabled { opacity:.58; cursor:default; }
+.admin-only-status {
+  margin-left:auto;
+  padding:3px 6px;
+  border:1px solid currentColor;
+  border-radius:5px;
+  color:#8995a8;
+  font-size:9px;
+  font-weight:650;
+  line-height:1.2;
+  letter-spacing:.1px;
+  white-space:nowrap;
+}
+.desktop-admin-console.nav-link-disabled { color:#78859a; }
+.desktop-admin-console.nav-link-disabled:hover { color:#78859a; background:transparent; }
+@media (min-width:761px) {
+  .mobile-admin-console { display:none !important; }
+}
+@media (max-width:760px) {
+  .mobile-admin-console.nav-link-disabled { opacity:.68; }
+  .mobile-admin-console .admin-only-status { color:#8a95a6; border-color:#cbd2dc; }
+}
