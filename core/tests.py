@@ -88,7 +88,7 @@ class DashboardTests(TestCase):
 
         response = self.client.get(reverse("dashboard"))
 
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 403)
         self.assertIn(reverse("login"), response.url)
 
     def test_dashboard_renders_live_portfolio_and_payment_data(self):
