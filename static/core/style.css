@@ -2113,3 +2113,39 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-console-page .admin-property-filter-actions .button { width:100%; text-align:center; }
   .admin-property-detail-page .admin-property-summary { grid-template-columns:1fr 1fr; }
 }
+
+
+/* Admin Console announcement management */
+.admin-console-page .admin-announcement-manager {
+  display:grid; gap:12px; margin:18px 0; padding:16px;
+  border:1px solid var(--line,#dce3ed); border-radius:12px;
+  background:var(--surface,var(--white,#fff));
+}
+.admin-console-page .admin-announcement-heading {
+  display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+}
+.admin-console-page .admin-announcement-heading h3 { margin:0 0 5px; color:var(--text,#172337); }
+.admin-console-page .admin-announcement-heading p,
+.admin-console-page .admin-announcement-meta { margin:0; color:var(--muted,#66758a); font-size:12px; }
+.admin-console-page .admin-announcement-status {
+  flex:none; padding:6px 10px; border:1px solid var(--line,#dce3ed); border-radius:999px;
+  color:var(--muted,#66758a); font-size:12px; font-weight:700;
+}
+.admin-console-page .admin-announcement-status.is-published { color:var(--success,#16794b); }
+.admin-console-page .admin-announcement-toggle { display:flex; align-items:center; gap:9px; color:var(--text,#172337); font-weight:700; }
+.admin-console-page .admin-announcement-manager textarea {
+  width:100%; min-height:92px; padding:11px 12px; resize:vertical;
+  border:1px solid var(--line,#dce3ed); border-radius:9px;
+  background:var(--white,#fff); color:var(--text,#172337); font:inherit;
+}
+.admin-console-page .admin-announcement-meta { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.admin-console-page .admin-announcement-preview {
+  padding:12px 14px; border-left:3px solid var(--primary,#356fe5);
+  border-radius:8px; background:var(--surface-muted,rgba(100,116,139,.08));
+}
+.admin-console-page .admin-announcement-preview span { color:var(--muted,#66758a); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+.admin-console-page .admin-announcement-preview p { margin:6px 0 0; color:var(--text,#172337); overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .admin-console-page .admin-announcement-heading { flex-direction:column; }
+  .admin-console-page .admin-announcement-manager { padding:13px; }
+}
