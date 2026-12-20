@@ -23,16 +23,16 @@
   {% if messages %}{% for message in messages %}<div class="tenant-message">{{ message }}</div>{% endfor %}{% endif %}
   <section class="tenant-welcome"><p class="tenant-muted">TENANT PORTAL</p><h1>Welcome, {{ tenant.contact_name|default:tenant.company_name }}</h1><p class="tenant-muted">Your rental information and service updates in one place.</p></section>
   <div class="tenant-grid">
-    <section class="tenant-card"><h2>My Rental</h2>
+    <section class="tenant-card" id="rental"><h2>My Lease</h2>
       {% if active_lease %}<div class="tenant-line"><span>Property</span><strong>{{ active_lease.unit.property.name }}</strong></div><div class="tenant-line"><span>Unit</span><strong>{{ active_lease.unit.unit_number }}</strong></div><div class="tenant-line"><span>Monthly rent</span><strong>{{ active_lease.monthly_rent }}</strong></div><div class="tenant-line"><span>Lease ends</span><strong>{{ active_lease.end_date|date:"M j, Y" }}</strong></div>
       {% else %}<p class="tenant-muted">No active lease is currently linked to your account.</p>{% endif %}
     </section>
     <section class="tenant-card"><h2>Contact Details</h2><div class="tenant-line"><span>Name</span><strong>{{ tenant.contact_name|default:"—" }}</strong></div><div class="tenant-line"><span>Email</span><strong>{{ tenant.email|default:request.user.email }}</strong></div><div class="tenant-line"><span>Phone</span><strong>{{ tenant.phone|default:"—" }}</strong></div></section>
   </div>
-  <section class="tenant-card"><h2>Payment History</h2>
+  <section class="tenant-card" id="payments"><h2>Rent &amp; Payments</h2>
     {% for payment in payments %}<div class="tenant-line"><span>{{ payment.payment_date|date:"M j, Y" }} · {{ payment.get_status_display }}</span><strong>{{ payment.amount }}</strong></div>{% empty %}<p class="tenant-muted">No payments have been recorded yet.</p>{% endfor %}
   </section>
-  <section class="tenant-card"><h2>Maintenance Requests</h2>
+  <section class="tenant-card" id="maintenance"><h2>Maintenance Requests</h2>
     {% for item in maintenance_requests %}<div class="tenant-line"><span>{{ item.issue }}<br><small class="tenant-muted">{{ item.created_at|date:"M j, Y" }} · {{ item.unit.property.name }} / {{ item.unit.unit_number }}</small></span><strong>{{ item.get_status_display }}</strong></div>{% empty %}<p class="tenant-muted">You have no maintenance requests.</p>{% endfor %}
   </section>
   <section class="tenant-card"><h2>Submit a Maintenance Request</h2>
