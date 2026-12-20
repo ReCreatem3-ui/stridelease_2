@@ -1275,6 +1275,61 @@ class AdminConsoleRegressionTests(TestCase):
 
 
 
+class AdminOverviewDrilldownTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="overview-drilldown-admin", password="safe-test-password", is_staff=True,
+        )
+        self.owner = get_user_model().objects.create_user(
+            username="overview-drilldown-owner", password="safe-test-password",
+        )
+        self.property = Property.objects.create(
+            owner=self.owner, name="Overview Test Property", address="10 Test Street",
+        )
+        self.tenant = Tenant.objects.create(
+            owner=self.owner, company_name="Overview Test Tenant", contact_name="Test Contact",
+        )
+        self.unit = Unit.objects.create(
+            property=self.property, unit_number="A-1", sq_ft=500,
+            monthly_rent=Decimal("1200.00"),
+        )
+        self.lease = Lease.objects.create(
+            unit=self.unit, tenant=self.tenant, start_date=date(2026, 1, 1),
+            end_date=date(2027, 1, 1), monthly_rent=Decimal("1200.00"),
+        )
+        self.maintenance = MaintenanceRequest.objects.create(
+            unit=self.unit, issue="Test maintenance request",
+        )
+        self.client.force_login(self.admin)
+
+    def test_overview_metrics_link_to_their_record_sections(self):
+        response = self.client.get(reverse("admin_console"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "?tab=accounts")
+        self.assertContains(response, "?tab=properties")
+        self.assertContains(response, "?tab=records#tenant-records")
+        self.assertContains(response, "?tab=records#lease-records")
+        self.assertContains(response, "?tab=records#maintenance-records")
+
+    def test_platform_records_tab_shows_paginated_read_only_records(self):
+        response = self.client.get(reverse("admin_console"), {"tab": "records"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Overview Test Tenant")
+        self.assertContains(response, "Overview Test Property")
+        self.assertContains(response, "Test maintenance request")
+        self.assertEqual(response.context["tenant_records_total"], 1)
+        self.assertEqual(response.context["lease_records_total"], 1)
+        self.assertEqual(response.context["maintenance_records_total"], 1)
+
+    def test_non_admin_cannot_open_platform_records(self):
+        manager = get_user_model().objects.create_user(
+            username="overview-drilldown-manager", password="safe-test-password",
+        )
+        self.client.force_login(manager)
+        response = self.client.get(reverse("admin_console"), {"tab": "records"})
+        self.assertEqual(response.status_code, 403)
+
+
 class AdminAuditCsvExportTests(TestCase):
     def setUp(self):
         self.admin = get_user_model().objects.create_user(
