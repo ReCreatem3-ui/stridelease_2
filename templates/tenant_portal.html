@@ -1,4 +1,5 @@
 {% load static %}
+{% load currency_tags %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,10 +12,10 @@
     .tenant-top{display:flex;justify-content:space-between;align-items:center;background:#10182d;color:white;padding:18px 20px;border-radius:16px;margin-bottom:22px}
     .tenant-top strong{letter-spacing:.08em}.tenant-top form{margin:0}.tenant-top button{background:transparent;border:1px solid #8290a8;color:white;border-radius:9px;padding:8px 12px}.tenant-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px;padding:10px;background:#fff;border:1px solid #e2e7ef;border-radius:12px}.tenant-nav a{padding:9px 12px;border-radius:8px;color:#40516a;text-decoration:none;font-size:13px;font-weight:600}.tenant-nav a:hover,.tenant-nav a:focus{background:#edf3fc;color:#1b4f91}.tenant-nav .tenant-nav-settings{margin-left:auto}
     .tenant-welcome{margin:20px 0}.tenant-welcome h1{margin:0 0 5px;font-size:25px}.tenant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-    .tenant-card{background:white;border:1px solid #e2e7ef;border-radius:14px;padding:18px;margin-bottom:14px}.tenant-card h2{font-size:16px;margin:0 0 13px}.tenant-muted{color:#697589;font-size:13px}.tenant-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}.tenant-line:last-child{border:0}
+    .tenant-card{background:white;border:1px solid #e2e7ef;border-radius:14px;padding:18px;margin-bottom:14px}.tenant-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.tenant-metric{background:#fff;border:1px solid #e2e7ef;border-radius:14px;padding:16px}.tenant-metric span{display:block;color:#697589;font-size:12px;margin-bottom:8px}.tenant-metric strong{font-size:22px;color:#172033}.tenant-welcome{margin:20px 0 12px}.tenant-card h2{font-size:16px;margin:0 0 13px}.tenant-muted{color:#697589;font-size:13px}.tenant-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}.tenant-line:last-child{border:0}
     .tenant-form input,.tenant-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd3df;border-radius:9px;padding:11px;margin:6px 0 12px;font:inherit}.tenant-form button{background:#18243a;color:white;border:0;border-radius:9px;padding:12px 16px;font:inherit}
     .tenant-message{padding:11px 14px;border-radius:9px;background:#eaf1ff;margin:10px 0}
-    @media(max-width:520px){.tenant-shell{padding:14px 12px 40px}.tenant-top{border-radius:12px}.tenant-line{font-size:13px}.tenant-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-nav a{padding:10px 8px;text-align:center}.tenant-nav .tenant-nav-settings{margin-left:0}}
+    @media(max-width:620px){.tenant-metrics{grid-template-columns:1fr}.tenant-metric{padding:13px}.tenant-metric strong{font-size:19px}}\n    @media(max-width:520px){.tenant-shell{padding:14px 12px 40px}.tenant-top{border-radius:12px}.tenant-line{font-size:13px}.tenant-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-nav a{padding:10px 8px;text-align:center}.tenant-nav .tenant-nav-settings{margin-left:0}}
   </style>
 </head>
 <body>
@@ -23,15 +24,20 @@
   <nav class="tenant-nav" aria-label="Tenant navigation"><a href="#top">Dashboard</a><a href="#rental">My Lease</a><a href="#payments">Rent &amp; Payments</a><a href="#maintenance">Maintenance</a><a class="tenant-nav-settings" href="{% url 'settings' %}">Settings</a></nav>
   {% if messages %}{% for message in messages %}<div class="tenant-message">{{ message }}</div>{% endfor %}{% endif %}
   <section class="tenant-welcome"><p class="tenant-muted">TENANT PORTAL</p><h1>Welcome, {{ tenant.contact_name|default:tenant.company_name }}</h1><p class="tenant-muted">Your rental information and service updates in one place.</p></section>
+  <section class="tenant-metrics" aria-label="Rental summary">
+    <article class="tenant-metric"><span>Outstanding rent</span><strong>{{ outstanding_total|money0:user.preferences.currency }}</strong></article>
+    <article class="tenant-metric"><span>Total paid</span><strong>{{ paid_total|money0:user.preferences.currency }}</strong></article>
+    <article class="tenant-metric"><span>Open maintenance</span><strong>{{ open_maintenance_count }}</strong></article>
+  </section>
   <div class="tenant-grid">
     <section class="tenant-card" id="rental"><h2>My Lease</h2>
-      {% if active_lease %}<div class="tenant-line"><span>Property</span><strong>{{ active_lease.unit.property.name }}</strong></div><div class="tenant-line"><span>Unit</span><strong>{{ active_lease.unit.unit_number }}</strong></div><div class="tenant-line"><span>Monthly rent</span><strong>{{ active_lease.monthly_rent }}</strong></div><div class="tenant-line"><span>Lease ends</span><strong>{{ active_lease.end_date|date:"M j, Y" }}</strong></div>
+      {% if active_lease %}<div class="tenant-line"><span>Property</span><strong>{{ active_lease.unit.property.name }}</strong></div><div class="tenant-line"><span>Unit</span><strong>{{ active_lease.unit.unit_number }}</strong></div><div class="tenant-line"><span>Monthly rent</span><strong>{{ active_lease.monthly_rent|money:user.preferences.currency }}</strong></div><div class="tenant-line"><span>Lease ends</span><strong>{{ active_lease.end_date|date:"M j, Y" }}</strong></div>
       {% else %}<p class="tenant-muted">No active lease is currently linked to your account.</p>{% endif %}
     </section>
     <section class="tenant-card"><h2>Contact Details</h2><div class="tenant-line"><span>Name</span><strong>{{ tenant.contact_name|default:"—" }}</strong></div><div class="tenant-line"><span>Email</span><strong>{{ tenant.email|default:request.user.email }}</strong></div><div class="tenant-line"><span>Phone</span><strong>{{ tenant.phone|default:"—" }}</strong></div></section>
   </div>
   <section class="tenant-card" id="payments"><h2>Rent &amp; Payments</h2>
-    {% for payment in payments %}<div class="tenant-line"><span>{{ payment.payment_date|date:"M j, Y" }} · {{ payment.get_status_display }}</span><strong>{{ payment.amount }}</strong></div>{% empty %}<p class="tenant-muted">No payments have been recorded yet.</p>{% endfor %}
+    {% for payment in payments %}<div class="tenant-line"><span>{{ payment.payment_date|date:"M j, Y" }} · {{ payment.get_status_display }}</span><strong>{{ payment.amount|money:user.preferences.currency }}</strong></div>{% empty %}<p class="tenant-muted">No payments have been recorded yet.</p>{% endfor %}
   </section>
   <section class="tenant-card" id="maintenance"><h2>Maintenance Requests</h2>
     {% for item in maintenance_requests %}<div class="tenant-line"><span>{{ item.issue }}<br><small class="tenant-muted">{{ item.created_at|date:"M j, Y" }} · {{ item.unit.property.name }} / {{ item.unit.unit_number }}</small></span><strong>{{ item.get_status_display }}</strong></div>{% empty %}<p class="tenant-muted">You have no maintenance requests.</p>{% endfor %}
