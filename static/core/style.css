@@ -2053,3 +2053,34 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-console-page .admin-audit-filter-actions .button { width:100%; text-align:center; }
   .admin-console-page .admin-audit-pagination { justify-content:space-between; flex-wrap:wrap; }
 }
+
+
+/* Admin Console account management */
+.admin-console-page .admin-account-filters {
+  display:grid; grid-template-columns:minmax(180px,2fr) minmax(170px,1fr) minmax(150px,1fr);
+  gap:12px; align-items:end; margin:18px 0 20px; padding:16px;
+  border:1px solid var(--line,#dce3ed); border-radius:12px; background:var(--surface,var(--white,#fff));
+}
+.admin-console-page .admin-account-filters label { display:grid; gap:6px; color:var(--muted,#66758a); font-size:12px; font-weight:700; }
+.admin-console-page .admin-account-filters input,
+.admin-console-page .admin-account-filters select {
+  width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line,#dce3ed);
+  border-radius:9px; background:var(--white,#fff); color:var(--text,#172337); font:inherit; font-size:13px;
+}
+.admin-console-page .admin-account-filter-actions { display:flex; gap:8px; grid-column:1/-1; }
+.admin-account-detail-page .admin-account-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.admin-account-detail-page .admin-account-detail-grid > div { display:grid; gap:5px; padding:13px; border:1px solid var(--line,#dce3ed); border-radius:10px; }
+.admin-account-detail-page .admin-account-detail-grid span { color:var(--muted,#66758a); font-size:12px; }
+.admin-account-detail-page .admin-account-detail-grid strong { color:var(--text,#172337); overflow-wrap:anywhere; }
+.admin-account-detail-page .admin-account-status { padding:6px 10px; border-radius:999px; border:1px solid var(--line,#dce3ed); font-size:12px; font-weight:700; }
+.admin-account-detail-page .admin-account-linked-tenant { margin-top:16px; color:var(--text,#172337); }
+@media(max-width:900px) {
+  .admin-console-page .admin-account-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-account-detail-page .admin-account-detail-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .admin-console-page .admin-account-filters { grid-template-columns:1fr; padding:13px; }
+  .admin-console-page .admin-account-filter-actions { flex-direction:column; }
+  .admin-console-page .admin-account-filter-actions .button { width:100%; text-align:center; }
+  .admin-account-detail-page .admin-account-detail-grid { grid-template-columns:1fr; }
+}

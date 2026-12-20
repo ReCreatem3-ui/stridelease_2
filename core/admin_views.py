@@ -32,18 +32,58 @@ def _account_role(user):
 
 
 @_platform_admin_required
+def account_detail(request, user_id):
+    User = get_user_model()
+    account = get_object_or_404(User.objects.select_related("tenant_account__tenant"), pk=user_id)
+    account.console_role = _account_role(account)
+    owned_properties = Property.objects.filter(owner=account).annotate(
+        unit_count=Count("units", distinct=True),
+        member_count=Count("memberships", distinct=True),
+    ).order_by("name")
+    memberships = PropertyMembership.objects.filter(user=account).select_related(
+        "property", "invited_by"
+    ).order_by("property__name")
+    activity_filter = Q(user=account) | Q(payload_snapshot__target_user_id=account.pk)
+    activity = ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]
+    return render(request, "admin_account_detail.html", {
+        "active_page": "admin_console",
+        "account": account,
+        "owned_properties": owned_properties,
+        "memberships": memberships,
+        "activity": activity,
+        "activity_count": ActionLog.objects.filter(activity_filter).count(),
+    })
+
+
+@_platform_admin_required
 def console(request):
     tab = request.GET.get("tab", "overview")
     if tab not in {"overview", "accounts", "properties", "roles", "audit", "configuration"}:
         tab = "overview"
 
     User = get_user_model()
-    users = User.objects.all().order_by("username")
-    if request.GET.get("q"):
-        query = request.GET["q"].strip()[:100]
-        users = users.filter(username__icontains=query) | users.filter(email__icontains=query)
-    users = list(users[:200])
-    for account in users:
+    users = User.objects.select_related("tenant_account__tenant").all().order_by("username")
+    account_query = request.GET.get("q", "").strip()[:100]
+    account_role_filter = request.GET.get("role", "").strip()
+    account_status_filter = request.GET.get("status", "").strip()
+    if account_query:
+        users = users.filter(
+            Q(username__icontains=account_query) | Q(email__icontains=account_query)
+        )
+    if account_role_filter == "administrator":
+        users = users.filter(is_staff=True).exclude(tenant_account__isnull=False)
+    elif account_role_filter == "manager":
+        users = users.filter(is_staff=False).exclude(tenant_account__isnull=False)
+    elif account_role_filter == "tenant":
+        users = users.filter(tenant_account__isnull=False)
+    if account_status_filter == "active":
+        users = users.filter(is_active=True)
+    elif account_status_filter == "inactive":
+        users = users.filter(is_active=False)
+    account_paginator = Paginator(users, 25)
+    account_page = account_paginator.get_page(request.GET.get("account_page", 1))
+    accounts = list(account_page.object_list)
+    for account in accounts:
         account.console_role = _account_role(account)
 
     properties = Property.objects.select_related("owner").annotate(
@@ -81,7 +121,10 @@ def console(request):
     context = {
         "active_page": "admin_console",
         "tab": tab,
-        "accounts": users,
+        "accounts": accounts,
+        "account_page": account_page,
+        "account_total": account_paginator.count,
+        "account_filters": {"q": account_query, "role": account_role_filter, "status": account_status_filter},
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "properties": properties,
         "memberships": memberships,
