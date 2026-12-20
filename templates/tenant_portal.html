@@ -9,17 +9,18 @@
     body{margin:0;background:#f4f6fa;color:#172033;font-family:Inter,system-ui,sans-serif}
     .tenant-shell{max-width:900px;margin:auto;padding:24px 18px 60px}
     .tenant-top{display:flex;justify-content:space-between;align-items:center;background:#10182d;color:white;padding:18px 20px;border-radius:16px;margin-bottom:22px}
-    .tenant-top strong{letter-spacing:.08em}.tenant-top form{margin:0}.tenant-top button{background:transparent;border:1px solid #8290a8;color:white;border-radius:9px;padding:8px 12px}
+    .tenant-top strong{letter-spacing:.08em}.tenant-top form{margin:0}.tenant-top button{background:transparent;border:1px solid #8290a8;color:white;border-radius:9px;padding:8px 12px}.tenant-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px;padding:10px;background:#fff;border:1px solid #e2e7ef;border-radius:12px}.tenant-nav a{padding:9px 12px;border-radius:8px;color:#40516a;text-decoration:none;font-size:13px;font-weight:600}.tenant-nav a:hover,.tenant-nav a:focus{background:#edf3fc;color:#1b4f91}.tenant-nav .tenant-nav-settings{margin-left:auto}
     .tenant-welcome{margin:20px 0}.tenant-welcome h1{margin:0 0 5px;font-size:25px}.tenant-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
     .tenant-card{background:white;border:1px solid #e2e7ef;border-radius:14px;padding:18px;margin-bottom:14px}.tenant-card h2{font-size:16px;margin:0 0 13px}.tenant-muted{color:#697589;font-size:13px}.tenant-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f5}.tenant-line:last-child{border:0}
     .tenant-form input,.tenant-form textarea{width:100%;box-sizing:border-box;border:1px solid #cbd3df;border-radius:9px;padding:11px;margin:6px 0 12px;font:inherit}.tenant-form button{background:#18243a;color:white;border:0;border-radius:9px;padding:12px 16px;font:inherit}
     .tenant-message{padding:11px 14px;border-radius:9px;background:#eaf1ff;margin:10px 0}
-    @media(max-width:520px){.tenant-shell{padding:14px 12px 40px}.tenant-top{border-radius:12px}.tenant-line{font-size:13px}}
+    @media(max-width:520px){.tenant-shell{padding:14px 12px 40px}.tenant-top{border-radius:12px}.tenant-line{font-size:13px}.tenant-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tenant-nav a{padding:10px 8px;text-align:center}.tenant-nav .tenant-nav-settings{margin-left:0}}
   </style>
 </head>
 <body>
-<main class="tenant-shell">
+<main class="tenant-shell" id="top">
   <header class="tenant-top"><strong>STRIDELEASE · TENANT</strong><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form></header>
+  <nav class="tenant-nav" aria-label="Tenant navigation"><a href="#top">Dashboard</a><a href="#rental">My Lease</a><a href="#payments">Rent &amp; Payments</a><a href="#maintenance">Maintenance</a><a class="tenant-nav-settings" href="{% url 'settings' %}">Settings</a></nav>
   {% if messages %}{% for message in messages %}<div class="tenant-message">{{ message }}</div>{% endfor %}{% endif %}
   <section class="tenant-welcome"><p class="tenant-muted">TENANT PORTAL</p><h1>Welcome, {{ tenant.contact_name|default:tenant.company_name }}</h1><p class="tenant-muted">Your rental information and service updates in one place.</p></section>
   <div class="tenant-grid">
