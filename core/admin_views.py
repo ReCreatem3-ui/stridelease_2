@@ -1,3 +1,6 @@
+import csv
+import json
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -6,7 +9,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -97,6 +100,54 @@ def property_detail(request, property_id):
         "activity": activity,
         "activity_count": ActionLog.objects.filter(payload_snapshot__property_id=prop.pk).count(),
     })
+
+
+def _audit_csv_value(value):
+    """Prevent spreadsheet formulas from executing when CSVs are opened."""
+    text_value = "" if value is None else str(value)
+    if text_value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + text_value
+    return text_value
+
+
+@_platform_admin_required
+def export_audit_csv(request):
+    """Download all audit entries matching the Admin Console audit filters."""
+    queryset = ActionLog.objects.select_related("user").all()
+    audit_query = request.GET.get("audit_q", "").strip()[:100]
+    audit_action = request.GET.get("action", "").strip()[:80]
+    date_from = parse_date(request.GET.get("date_from", "").strip())
+    date_to = parse_date(request.GET.get("date_to", "").strip())
+
+    if audit_query:
+        queryset = queryset.filter(
+            Q(user__username__icontains=audit_query)
+            | Q(user__email__icontains=audit_query)
+            | Q(action_type__icontains=audit_query)
+        )
+    if audit_action:
+        queryset = queryset.filter(action_type=audit_action)
+    if date_from:
+        queryset = queryset.filter(created_at__date__gte=date_from)
+    if date_to:
+        queryset = queryset.filter(created_at__date__lte=date_to)
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="stridelease-audit-{timezone.localdate():%Y%m%d}.csv"'
+    )
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(["Timestamp", "Actor username", "Actor email", "Action type", "Details (JSON)"])
+    for entry in queryset.order_by("-created_at", "-pk").iterator(chunk_size=500):
+        writer.writerow([
+            entry.created_at.isoformat(),
+            _audit_csv_value(entry.user.get_username() if entry.user else "System"),
+            _audit_csv_value(entry.user.email if entry.user else ""),
+            _audit_csv_value(entry.action_type),
+            _audit_csv_value(json.dumps(entry.payload_snapshot or {}, ensure_ascii=False, sort_keys=True, default=str)),
+        ])
+    return response
 
 
 @_platform_admin_required

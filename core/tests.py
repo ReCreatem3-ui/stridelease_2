@@ -1273,3 +1273,55 @@ class AdminConsoleRegressionTests(TestCase):
         self.assertTrue(self.owner.is_active)
         self.assertFalse(self.property.is_suspended)
 
+
+
+class AdminAuditCsvExportTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="csv-platform-admin", email="csv-admin@example.test",
+            password="safe-test-password", is_staff=True,
+        )
+        self.manager = get_user_model().objects.create_user(
+            username="csv-audit-manager", email="csv-manager@example.test",
+            password="safe-test-password",
+        )
+        self.client.force_login(self.admin)
+
+    def test_export_includes_only_matching_audit_filters(self):
+        matching = ActionLog.objects.create(
+            user=self.manager, action_type="admin.account_activated",
+            payload_snapshot={"target_username": "csv-target"},
+        )
+        ActionLog.objects.create(
+            user=self.admin, action_type="admin.property_suspended",
+            payload_snapshot={"property_name": "Unrelated Property"},
+        )
+
+        response = self.client.get(reverse("admin_audit_export"), {
+            "audit_q": "csv-audit-manager",
+            "action": "admin.account_activated",
+            "date_from": matching.created_at.date().isoformat(),
+            "date_to": matching.created_at.date().isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("attachment;", response["Content-Disposition"])
+        self.assertIn("csv-audit-manager", response.content.decode("utf-8-sig"))
+        self.assertIn("csv-target", response.content.decode("utf-8-sig"))
+        self.assertNotIn("Unrelated Property", response.content.decode("utf-8-sig"))
+
+    def test_export_escapes_spreadsheet_formula_values(self):
+        ActionLog.objects.create(
+            user=self.manager, action_type="=HYPERLINK(\"https://example.test\")",
+            payload_snapshot={"note": "=1+1"},
+        )
+        response = self.client.get(reverse("admin_audit_export"))
+        content = response.content.decode("utf-8-sig")
+        self.assertIn("'=HYPERLINK", content)
+        self.assertIn('""note"": ""=1+1""', content)
+
+    def test_non_admin_cannot_export_audit_activity(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("admin_audit_export"))
+        self.assertEqual(response.status_code, 403)
