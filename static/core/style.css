@@ -1967,3 +1967,58 @@ body.public-landing { min-height:100vh; color:#eaf1ff; background:#081321; }
   .admin-confirm-actions { flex-direction:column-reverse; }
   .admin-confirm-actions button { width:100%; }
 }
+
+
+/* Admin Console visual system: scoped so other workspace screens remain unchanged. */
+.admin-console-page { color:var(--ink, #17243b); }
+.admin-console-page .page-heading { margin-bottom:20px; }
+.admin-console-page .page-heading h1 { letter-spacing:-.035em; }
+.admin-console-page .heading-subtitle { max-width:760px; line-height:1.65; }
+.admin-console-page .admin-console-tabs { position:relative; margin-bottom:24px; box-shadow:0 3px 12px rgba(20,38,66,.045); }
+.admin-console-page .metric-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin:0 0 22px; }
+.admin-console-page .metric-card { min-width:0; padding:20px 21px; border:1px solid var(--line,#dce3ed); border-radius:15px; background:var(--white,#fff); box-shadow:0 5px 18px rgba(20,38,66,.045); }
+.admin-console-page .metric-label { display:block; color:var(--muted,#64748b); font-size:12px; font-weight:700; letter-spacing:.035em; text-transform:uppercase; }
+.admin-console-page .metric-value { margin-top:9px; color:var(--navy,#17243b); font-size:clamp(27px,3vw,34px); font-weight:800; letter-spacing:-.045em; line-height:1.1; font-variant-numeric:tabular-nums; }
+.admin-console-page > .panel { padding:22px; border:1px solid var(--line,#dce3ed); border-radius:16px; background:var(--white,#fff); box-shadow:0 5px 20px rgba(20,38,66,.045); }
+.admin-console-page .panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.admin-console-page .panel-heading h2 { margin:0; color:var(--navy,#17243b); font-size:19px; letter-spacing:-.02em; }
+.admin-console-page .panel-heading p { margin:6px 0 0; color:var(--muted,#64748b); font-size:13px; line-height:1.55; }
+.admin-console-page .table-scroll { width:100%; overflow-x:auto; border:1px solid var(--line,#dce3ed); border-radius:12px; }
+.admin-console-page .data-table { width:100%; min-width:760px; border-collapse:separate; border-spacing:0; }
+.admin-console-page .data-table th { padding:13px 15px; color:var(--muted,#64748b); background:#f6f8fb; font-size:10px; font-weight:800; letter-spacing:.07em; text-align:left; white-space:nowrap; }
+.admin-console-page .data-table td { padding:14px 15px; border-top:1px solid var(--line,#e7edf4); color:var(--ink,#26364f); font-size:13px; line-height:1.5; vertical-align:middle; }
+.admin-console-page .data-table td small { display:inline-block; margin-top:3px; color:var(--muted,#64748b); font-size:12px; }
+.admin-console-page .data-table tbody tr:hover { background:#f9fbfe; }
+.admin-console-page .data-table form { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:170px; }
+.admin-console-page .data-table form select,
+.admin-console-page .data-table form input:not([type=checkbox]) { min-width:145px; max-width:100%; min-height:38px; padding:8px 10px; border:1px solid var(--line,#dce3ed); border-radius:8px; background:var(--white,#fff); font:inherit; font-size:12px; }
+.admin-console-page .data-table form label { display:flex; align-items:flex-start; gap:7px; width:100%; color:var(--muted,#64748b); font-size:11px; line-height:1.4; }
+.admin-console-page .data-table .button { min-height:36px; padding:7px 11px; border-radius:8px; font-size:12px; font-weight:700; white-space:nowrap; }
+.admin-console-page .admin-search-form { display:flex; align-items:center; gap:9px; margin:0 0 16px; }
+.admin-console-page .admin-search-form input { flex:1; min-width:180px; min-height:42px; padding:9px 12px; border:1px solid var(--line,#dce3ed); border-radius:9px; font:inherit; }
+.admin-console-page .admin-config-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 18px; max-width:820px; }
+.admin-console-page .admin-config-form > label { display:block; align-self:end; margin:8px 0 0; color:var(--ink,#26364f); font-size:12px; font-weight:700; }
+.admin-console-page .admin-config-form > input:not([type=checkbox]),
+.admin-console-page .admin-config-form > select { width:100%; min-height:43px; padding:9px 11px; border:1px solid var(--line,#dce3ed); border-radius:9px; background:var(--white,#fff); font:inherit; font-size:13px; }
+.admin-console-page .admin-config-form > label:has(input[type=checkbox]) { display:flex; align-items:center; gap:9px; padding:12px 0; }
+.admin-console-page .admin-config-form > button { justify-self:start; margin-top:10px; min-height:42px; padding:10px 17px; }
+.admin-confirm-dialog { z-index:1000; }
+.admin-confirm-actions .button { min-width:116px; border-radius:9px; font-weight:750; }
+.admin-confirm-actions [data-admin-confirm-cancel] { color:#34445c; background:#f2f5f9; border:1px solid #d7e0eb; }
+.admin-confirm-actions [data-admin-confirm-continue] { color:#fff; }
+.admin-confirm-actions button:focus-visible { outline:3px solid #75a9ff; outline-offset:3px; }
+@media(max-width:900px) {
+  .admin-console-page .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-console-page > .panel { padding:17px; }
+}
+@media(max-width:600px) {
+  .admin-console-page .metric-grid { gap:10px; }
+  .admin-console-page .metric-card { padding:15px; border-radius:12px; }
+  .admin-console-page .metric-value { font-size:27px; }
+  .admin-console-page > .panel { padding:14px; border-radius:13px; }
+  .admin-console-page .panel-heading h2 { font-size:17px; }
+  .admin-console-page .admin-search-form { align-items:stretch; flex-direction:column; }
+  .admin-console-page .admin-search-form .button { min-height:42px; }
+  .admin-console-page .admin-config-form { grid-template-columns:1fr; gap:7px; }
+  .admin-console-page .admin-config-form > button { width:100%; }
+}
