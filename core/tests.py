@@ -107,6 +107,17 @@ class DashboardTests(TestCase):
         self.assertContains(response, "₱2,500.00")
         self.assertContains(response, "100")
 
+    def test_cash_flow_chart_includes_full_month_labels_and_interaction_controls(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-cash-chart-wrap')
+        self.assertContains(response, 'id="cash-chart-tooltip"')
+        self.assertContains(response, 'id="chart-date-label-data"')
+        self.assertContains(response, "Drag across the chart")
+        self.assertEqual(len(response.context["chart_date_labels"]), 6)
+        self.assertEqual(len(response.context["chart_values"]), 6)
+
     def test_lease_can_be_updated_and_renewal_reminder_queued(self):
         updated = self.client.post(
             reverse("edit_record", args=["leases", self.lease.pk]),
