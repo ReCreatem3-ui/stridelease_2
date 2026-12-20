@@ -65,7 +65,7 @@ def dashboard(request):
     if hasattr(request.user, "tenant_account"):
         return redirect("tenant_portal")
 
-    if request.user.is_staff or request.user.is_superuser:
+    if request.user.is_staff:
         UserPreference.objects.get_or_create(user=request.user)
         today = timezone.localdate()
         active_leases = Lease.objects.filter(
