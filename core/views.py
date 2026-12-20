@@ -20,6 +20,7 @@ from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
 from .forms import DocumentForm, ExpenseForm, LeaseForm, MaintenanceRequestForm, PaymentForm, PropertyForm, TenantForm, UnitForm
 from .models import ActionLog, Document, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, PlatformConfiguration, Property, PropertyMembership, RenewalNotice, Tenant, TenantAccount, Unit, UserPreference
 from .permissions import accessible_properties, can_change_property, manager_account_required
+from .templatetags.currency_tags import money as format_money
 
 RECORD_CONFIG = {
     "properties": ("Properties", Property, PropertyForm, "property"),
@@ -530,7 +531,7 @@ def _build_notifications(user):
         alerts.append({
             "id": f"payment:{payment.pk}", "type": "payment",
             "title": f"Overdue payment: {payment.lease.tenant.company_name}",
-            "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · ₱{payment.amount:.2f}",
+            "message": f"{payment.lease.unit.property.name}, unit {payment.lease.unit.unit_number} · {format_money(payment.amount, preferences.currency)}",
             "url": reverse("records", kwargs={"kind": "payments"}),
             "date": payment.payment_date.isoformat(),
         })
