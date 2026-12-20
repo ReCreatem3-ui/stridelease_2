@@ -918,3 +918,56 @@ class AdminAuditActivityTests(TestCase):
         self.assertEqual(len(response.context["audit_entries"]), 25)
         self.assertTrue(response.context["audit_page"].has_next())
         self.assertContains(response, "audit_q=audit-manager")
+
+
+class AdminAccountManagementTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="account-console-admin", email="account-admin@example.test",
+            password="safe-test-password", is_staff=True,
+        )
+        self.manager = get_user_model().objects.create_user(
+            username="account-console-manager", email="manager-account@example.test",
+            password="safe-test-password",
+        )
+        self.tenant_user = get_user_model().objects.create_user(
+            username="account-console-tenant", email="tenant-account@example.test",
+            password="safe-test-password",
+        )
+        tenant = Tenant.objects.create(owner=self.manager, company_name="Account Detail Tenant")
+        TenantAccount.objects.create(user=self.tenant_user, tenant=tenant)
+        self.client.force_login(self.admin)
+
+    def test_account_list_filters_by_platform_role_and_status(self):
+        self.manager.is_active = False
+        self.manager.save(update_fields=["is_active"])
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "accounts", "role": "manager", "status": "inactive",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item.pk for item in response.context["accounts"]], [self.manager.pk])
+        self.assertContains(response, "Property Manager")
+        self.assertNotContains(response, "account-console-tenant")
+
+    def test_account_detail_is_read_only_and_shows_linked_tenant(self):
+        response = self.client.get(reverse("admin_account_detail", args=[self.tenant_user.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Account Detail Tenant")
+        self.assertContains(response, "Tenant")
+        self.assertContains(response, "Last sign-in")
+        self.assertEqual(TenantAccount.objects.filter(user=self.tenant_user).count(), 1)
+
+    def test_non_admin_cannot_view_account_details(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("admin_account_detail", args=[self.tenant_user.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_account_detail_shows_actions_targeting_the_account(self):
+        ActionLog.objects.create(
+            user=self.admin, action_type="admin.account_activated",
+            payload_snapshot={"target_user_id": self.manager.pk, "target_username": self.manager.username},
+        )
+        response = self.client.get(reverse("admin_account_detail", args=[self.manager.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "admin.account_activated")
+        self.assertEqual(response.context["activity_count"], 1)
