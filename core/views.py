@@ -354,6 +354,15 @@ def edit_record(request, kind, record_id):
         return redirect("dashboard")
     title, model, form_class, singular = RECORD_CONFIG[kind]
     record = get_object_or_404(owned_records(kind, request.user), pk=record_id)
+    target = (
+        getattr(record, "property", None)
+        or getattr(getattr(record, "unit", None), "property", None)
+        or getattr(getattr(getattr(record, "lease", None), "unit", None), "property", None)
+    )
+    if target and not can_change_property(request.user, target, "edit"):
+        return HttpResponse("Your role does not permit editing records for this property.", status=403)
+    if kind == "tenants" and record.owner_id != request.user.pk and not request.user.is_staff:
+        return HttpResponse("Only the tenant record owner can edit this record.", status=403)
     form = form_class(
         request.POST if request.method == "POST" else None,
         instance=record,
@@ -395,7 +404,7 @@ def delete_record(request, kind, record_id):
         "leases": lambda: record.payments.exists(),
     }
     target = getattr(record, "property", None) or getattr(getattr(record, "unit", None), "property", None)
-    if kind == "tenants" and record.owner_id != request.user.pk:
+    if kind == "tenants" and record.owner_id != request.user.pk and not request.user.is_staff:
         return HttpResponse("Only the tenant record owner can delete this record.", status=403)
     if target and not can_change_property(request.user, target, "delete"):
         return HttpResponse("Your role does not permit deleting records.", status=403)
