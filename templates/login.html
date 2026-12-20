@@ -15,15 +15,15 @@
       <fieldset class="login-role-switch">
         <legend class="visually-hidden">Account type</legend>
         <label class="login-role-option">
-          <input type="radio" name="role" value="manager" {% if form.role.value %}{% if form.role.value == "manager" %}checked{% endif %}{% elif request.GET.role == "manager" or not request.GET.role %}checked{% endif %}>
+          <input type="radio" name="role" value="manager" {% if request.GET.role == "manager" or not request.GET.role and form.role.value == "manager" %}checked{% endif %}>
           <span>Property Manager</span>
         </label>
         <label class="login-role-option">
-          <input type="radio" name="role" value="admin" {% if form.role.value == "admin" or not form.role.value and request.GET.role == "admin" %}checked{% endif %}>
+          <input type="radio" name="role" value="admin" {% if request.GET.role == "admin" or not request.GET.role and form.role.value == "admin" %}checked{% endif %}>
           <span>Admin</span>
         </label>
         <label class="login-role-option">
-          <input type="radio" name="role" value="tenant" {% if form.role.value == "tenant" or not form.role.value and request.GET.role == "tenant" %}checked{% endif %}>
+          <input type="radio" name="role" value="tenant" {% if request.GET.role == "tenant" or not request.GET.role and form.role.value == "tenant" %}checked{% endif %}>
           <span>Tenant</span>
         </label>
       </fieldset>
