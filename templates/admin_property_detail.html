@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load currency_tags %}
 {% block title %}Property details · Admin Console{% endblock %}
 {% block mobile_title %}Property details{% endblock %}
 {% block breadcrumb %}Admin Console / Property details{% endblock %}
@@ -19,7 +20,7 @@
 </section>
 <section class="panel"><div class="panel-heading"><div><h2>Units, tenants &amp; leases</h2><p>Tenant and lease information associated with this property.</p></div></div>
 <div class="table-scroll"><table class="data-table"><thead><tr><th>UNIT</th><th>STATUS</th><th>TENANT</th><th>LEASE</th><th>MONTHLY RENT</th></tr></thead><tbody>
-{% for unit in units %}{% for lease in unit.leases.all %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td>{{ lease.tenant.company_name }}</td><td>{{ lease.get_status_display }} · {{ lease.start_date|date:"M j, Y" }} – {{ lease.end_date|date:"M j, Y" }}</td><td>{{ lease.monthly_rent }}</td></tr>{% empty %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td colspan="3">No lease linked</td></tr>{% endfor %}{% empty %}<tr><td colspan="5">No units recorded for this property.</td></tr>{% endfor %}
+{% for unit in units %}{% for lease in unit.leases.all %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td>{{ lease.tenant.company_name }}</td><td>{{ lease.get_status_display }} · {{ lease.start_date|date:"M j, Y" }} – {{ lease.end_date|date:"M j, Y" }}</td><td>{{ lease.monthly_rent|money:user.preferences.currency }}</td></tr>{% empty %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td colspan="3">No lease linked</td></tr>{% endfor %}{% empty %}<tr><td colspan="5">No units recorded for this property.</td></tr>{% endfor %}
 </tbody></table></div></section>
 <section class="panel"><div class="panel-heading"><div><h2>Team memberships</h2><p>Property-scoped access assignments.</p></div></div>
 <div class="table-scroll"><table class="data-table"><thead><tr><th>ACCOUNT</th><th>EMAIL</th><th>ROLE</th><th>INVITED BY</th><th>ADDED</th></tr></thead><tbody>{% for membership in memberships %}<tr><td>{{ membership.user.get_username }}</td><td>{{ membership.user.email|default:"—" }}</td><td>{{ membership.get_role_display }}</td><td>{{ membership.invited_by|default:"—" }}</td><td>{{ membership.created_at|date:"M j, Y" }}</td></tr>{% empty %}<tr><td colspan="5">No team memberships.</td></tr>{% endfor %}</tbody></table></div></section>
