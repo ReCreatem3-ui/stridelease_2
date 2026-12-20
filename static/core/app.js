@@ -292,36 +292,6 @@
     finally { markAllRead.disabled = false; }
   });
   updateUnreadCount();
-  const chart = document.getElementById("cash-chart");
-  const labelsTarget = document.getElementById("chart-labels");
-  const labelsNode = document.getElementById("chart-label-data");
-  const valuesNode = document.getElementById("chart-value-data");
-  if (!chart || !labelsTarget || !labelsNode || !valuesNode) return;
-
-  const labels = JSON.parse(labelsNode.textContent);
-  const values = JSON.parse(valuesNode.textContent);
-  const width = 700;
-  const height = 190;
-  const left = 8;
-  const right = 692;
-  const top = 14;
-  const bottom = 164;
-  const max = Math.max(...values, 1) * 1.18;
-  const points = values.map((value, index) => {
-    const x = left + (labels.length < 2 ? 0 : (right - left) * index / (labels.length - 1));
-    const y = bottom - (value / max) * (bottom - top);
-    return [x, y];
-  });
-  const line = points.map((point) => point.join(",")).join(" ");
-  const area = `${left},${bottom} ${line} ${right},${bottom}`;
-  chart.innerHTML = `
-    <defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
-    ${[0, 1, 2].map((row) => `<line x1="${left}" y1="${top + row * (bottom - top) / 2}" x2="${right}" y2="${top + row * (bottom - top) / 2}" stroke="#edf1f7" stroke-dasharray="4 5"/>`).join("")}
-    <polygon points="${area}" fill="url(#cash-fill)"/>
-    <polyline points="${line}" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>`).join("")}`;
-  labelsTarget.innerHTML = labels.map((label) => `<span>${label}</span>`).join("");
-
   // Gmail-style account switcher. Only account identity and historical role are
   // stored on this browser; passwords and authentication tokens are never saved.
   const accountSwitcher = document.querySelector("[data-account-switcher]");
@@ -402,6 +372,38 @@
       });
     }
   }
+
+  const chart = document.getElementById("cash-chart");
+  const labelsTarget = document.getElementById("chart-labels");
+  const labelsNode = document.getElementById("chart-label-data");
+  const valuesNode = document.getElementById("chart-value-data");
+  if (!chart || !labelsTarget || !labelsNode || !valuesNode) return;
+
+  const labels = JSON.parse(labelsNode.textContent);
+  const values = JSON.parse(valuesNode.textContent);
+  const width = 700;
+  const height = 190;
+  const left = 8;
+  const right = 692;
+  const top = 14;
+  const bottom = 164;
+  const max = Math.max(...values, 1) * 1.18;
+  const points = values.map((value, index) => {
+    const x = left + (labels.length < 2 ? 0 : (right - left) * index / (labels.length - 1));
+    const y = bottom - (value / max) * (bottom - top);
+    return [x, y];
+  });
+  const line = points.map((point) => point.join(",")).join(" ");
+  const area = `${left},${bottom} ${line} ${right},${bottom}`;
+  chart.innerHTML = `
+    <defs><linearGradient id="cash-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".20"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></linearGradient></defs>
+    ${[0, 1, 2].map((row) => `<line x1="${left}" y1="${top + row * (bottom - top) / 2}" x2="${right}" y2="${top + row * (bottom - top) / 2}" stroke="#edf1f7" stroke-dasharray="4 5"/>`).join("")}
+    <polygon points="${area}" fill="url(#cash-fill)"/>
+    <polyline points="${line}" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    ${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="#3b82f6" stroke-width="2.5"/>`).join("")}`;
+  labelsTarget.innerHTML = labels.map((label) => `<span>${label}</span>`).join("");
+
+
 })();
 
 // Maintenance sheet: show the chosen photo's file name on the "Add photo" button.
