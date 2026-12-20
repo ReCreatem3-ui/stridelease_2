@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Property details · Admin Console{% endblock %}
+{% block mobile_title %}Property details{% endblock %}
+{% block breadcrumb %}Admin Console / Property details{% endblock %}
+{% block content %}
+<div class="admin-console-page admin-property-detail-page">
+<div class="page-heading"><div><p class="eyebrow">PLATFORM OVERSIGHT</p><h1>{{ property.name }}</h1><p class="heading-subtitle">{{ property.address }}</p></div></div>
+<p><a class="button" href="{% url 'admin_console' %}?tab=properties">← Back to properties</a></p>
+<section class="panel">
+<div class="panel-heading"><div><h2>Property overview</h2><p>Read-only platform view. Operational records are not changed here.</p></div><strong>{% if property.is_suspended %}Suspended{% else %}Active{% endif %}</strong></div>
+<div class="admin-property-summary">
+<div><span>Units</span><strong>{{ property.unit_count }}</strong></div>
+<div><span>Tenants</span><strong>{{ property.tenant_count }}</strong></div>
+<div><span>Leases</span><strong>{{ property.lease_count }}</strong></div>
+<div><span>Team members</span><strong>{{ property.member_count }}</strong></div>
+</div>
+<p><strong>Owner:</strong> {{ property.owner|default:"Unassigned" }}</p>
+{% if property.is_suspended %}<p><strong>Suspension reason:</strong> {{ property.suspension_reason|default:"No reason recorded" }}</p><p><strong>Suspended at:</strong> {{ property.suspended_at|date:"M j, Y · g:i A" }}</p><p><strong>Suspended by:</strong> {{ property.suspended_by|default:"Unknown" }}</p>{% endif %}
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Units, tenants &amp; leases</h2><p>Tenant and lease information associated with this property.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>UNIT</th><th>STATUS</th><th>TENANT</th><th>LEASE</th><th>MONTHLY RENT</th></tr></thead><tbody>
+{% for unit in units %}{% for lease in unit.leases.all %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td>{{ lease.tenant.company_name }}</td><td>{{ lease.get_status_display }} · {{ lease.start_date|date:"M j, Y" }} – {{ lease.end_date|date:"M j, Y" }}</td><td>{{ lease.monthly_rent }}</td></tr>{% empty %}<tr><td>{{ unit.unit_number }}</td><td>{{ unit.get_status_display }}</td><td colspan="3">No lease linked</td></tr>{% endfor %}{% empty %}<tr><td colspan="5">No units recorded for this property.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Team memberships</h2><p>Property-scoped access assignments.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>ACCOUNT</th><th>EMAIL</th><th>ROLE</th><th>INVITED BY</th><th>ADDED</th></tr></thead><tbody>{% for membership in memberships %}<tr><td>{{ membership.user.get_username }}</td><td>{{ membership.user.email|default:"—" }}</td><td>{{ membership.get_role_display }}</td><td>{{ membership.invited_by|default:"—" }}</td><td>{{ membership.created_at|date:"M j, Y" }}</td></tr>{% empty %}<tr><td colspan="5">No team memberships.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Related audit activity</h2><p>{{ activity_count }} matching events · latest 25 shown.</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>ACTOR</th><th>ACTION</th><th>DETAILS</th><th>DATE</th></tr></thead><tbody>{% for entry in activity %}<tr><td>{{ entry.user|default:"System" }}</td><td>{{ entry.action_type }}</td><td><pre class="admin-audit-payload">{{ entry.payload_snapshot|pprint }}</pre></td><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td></tr>{% empty %}<tr><td colspan="4">No property-related activity recorded.</td></tr>{% endfor %}</tbody></table></div></section>
+</div>
+{% endblock %}
