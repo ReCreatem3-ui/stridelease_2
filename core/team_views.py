@@ -20,6 +20,7 @@ def _team_properties(user):
             memberships__role__in=[
                 PropertyMembership.Role.ADMIN,
                 PropertyMembership.Role.MANAGER,
+                PropertyMembership.Role.VIEWER,
             ],
         )
     ).distinct()
@@ -38,6 +39,8 @@ def _team_access_level(user, property_obj):
         return "property_admin"
     if role == PropertyMembership.Role.MANAGER:
         return "manager"
+    if role == PropertyMembership.Role.VIEWER:
+        return "viewer"
     return None
 
 
