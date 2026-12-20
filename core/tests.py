@@ -971,3 +971,67 @@ class AdminAccountManagementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "admin.account_activated")
         self.assertEqual(response.context["activity_count"], 1)
+
+
+class AdminPropertyOversightTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="property-oversight-admin", password="safe-test-password", is_staff=True,
+        )
+        self.owner = get_user_model().objects.create_user(
+            username="property-oversight-owner", email="owner-property@example.test",
+            password="safe-test-password",
+        )
+        self.manager = get_user_model().objects.create_user(
+            username="property-oversight-manager", email="manager-property@example.test",
+            password="safe-test-password",
+        )
+        self.property = Property.objects.create(
+            owner=self.owner, name="Oversight Plaza", address="10 Review Avenue",
+        )
+        self.unit = Unit.objects.create(
+            property=self.property, unit_number="A-101", sq_ft=700,
+        )
+        self.tenant = Tenant.objects.create(owner=self.owner, company_name="Oversight Tenant Ltd")
+        Lease.objects.create(
+            unit=self.unit, tenant=self.tenant, start_date=date.today(),
+            end_date=date.today() + timedelta(days=180), monthly_rent=Decimal("15000.00"),
+        )
+        from .models import PropertyMembership
+        PropertyMembership.objects.create(property=self.property, user=self.manager, role="MANAGER")
+        self.client.force_login(self.admin)
+
+    def test_property_filters_by_search_status_and_owner(self):
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "properties", "property_q": "Oversight", "property_status": "active",
+            "property_owner": str(self.owner.pk),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["properties"]), [self.property])
+        self.assertEqual(response.context["property_total"], 1)
+
+    def test_property_detail_is_read_only_and_shows_related_records(self):
+        response = self.client.get(reverse("admin_property_detail", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Oversight Tenant Ltd")
+        self.assertContains(response, "property-oversight-manager")
+        self.assertEqual(response.context["property"].unit_count, 1)
+        self.assertEqual(response.context["property"].tenant_count, 1)
+        self.assertEqual(Lease.objects.filter(unit=self.unit).count(), 1)
+
+    def test_non_admin_cannot_view_property_details(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("admin_property_detail", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 403)
+
+    def test_property_detail_shows_suspension_metadata(self):
+        from django.utils import timezone
+        self.property.is_suspended = True
+        self.property.suspension_reason = "Under platform review"
+        self.property.suspended_at = timezone.now()
+        self.property.suspended_by = self.admin
+        self.property.save()
+        response = self.client.get(reverse("admin_property_detail", args=[self.property.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Under platform review")
+        self.assertContains(response, "property-oversight-admin")
