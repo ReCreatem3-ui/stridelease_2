@@ -149,6 +149,8 @@ def set_account_role(request, user_id):
             TenantAccount.objects.create(user=target, tenant=tenant)
         elif role != "tenant" and tenant_link:
             tenant_link.delete()
+        if role == "tenant":
+            PropertyMembership.objects.filter(user=target).delete()
         target.is_staff = role == "administrator"
         target.save(update_fields=["is_staff"])
         ActionLog.objects.create(user=request.user, action_type="admin.account_role_changed", payload_snapshot={
