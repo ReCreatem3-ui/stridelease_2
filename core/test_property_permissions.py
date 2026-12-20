@@ -71,11 +71,13 @@ class PropertyRolePermissionTests(TestCase):
         page = self.client.get(reverse("records", args=["units"]))
         self.assertNotContains(page, "Shared Plaza")
 
-    def test_non_owner_cannot_manage_team_members(self):
+    def test_property_admin_can_manage_team_members(self):
         self.set_role(PropertyMembership.Role.ADMIN)
         response = self.client.get(reverse("teams"))
         self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["selected_property"])
+        self.assertEqual(response.context["selected_property"], self.property)
+        self.assertEqual(response.context["team_access_level"], "property_admin")
+        self.assertTrue(response.context["can_manage_team"])
 
     def test_owner_can_edit_and_delete_owned_property(self):
         response = self.client.get(reverse("records", args=["properties"]))
