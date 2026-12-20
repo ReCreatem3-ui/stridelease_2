@@ -9,7 +9,7 @@ services:
     name: stridelease
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate && if [ -n "$STRIDELEASE_DEMO_PASSWORD" ]; then python manage.py seed_demo_account; else echo "STRIDELEASE_DEMO_PASSWORD is unset; skipping demo account seed."; fi
     startCommand: gunicorn stridelease.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /accounts/login/
     envVars:
