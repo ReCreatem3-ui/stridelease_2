@@ -17,6 +17,16 @@ class Property(models.Model):
     )
     name = models.CharField(max_length=120)
     address = models.CharField(max_length=255)
+    is_suspended = models.BooleanField(default=False)
+    suspension_reason = models.CharField(max_length=240, blank=True)
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    suspended_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="suspended_properties",
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -368,3 +378,40 @@ class TenantAccount(models.Model):
 
     def __str__(self):
         return f"{self.user} · {self.tenant}"
+
+
+class PlatformConfiguration(models.Model):
+    class Currency(models.TextChoices):
+        PHP = "PHP", "Philippine Peso"
+        USD = "USD", "US Dollar"
+        EUR = "EUR", "Euro"
+
+    class LeaseDuration(models.TextChoices):
+        SIX = "6", "6 months"
+        TWELVE = "12", "12 months"
+        TWENTY_FOUR = "24", "24 months"
+
+    class MaintenancePriority(models.TextChoices):
+        LOW = "LOW", "Low"
+        NORMAL = "NORMAL", "Normal"
+        URGENT = "URGENT", "Urgent"
+
+    support_email = models.EmailField(blank=True)
+    default_currency = models.CharField(max_length=3, choices=Currency.choices, default=Currency.PHP)
+    default_lease_duration = models.CharField(max_length=2, choices=LeaseDuration.choices, default=LeaseDuration.TWELVE)
+    default_maintenance_priority = models.CharField(
+        max_length=10, choices=MaintenancePriority.choices, default=MaintenancePriority.NORMAL
+    )
+    announcement_enabled = models.BooleanField(default=False)
+    announcement_message = models.CharField(max_length=240, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="platform_configuration_updates",
+        null=True,
+        blank=True,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "StrideLease platform configuration"
