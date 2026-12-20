@@ -204,9 +204,24 @@ def console(request):
     property_paginator = Paginator(properties_queryset, 25)
     property_page = property_paginator.get_page(request.GET.get("property_page", 1))
     properties = property_page.object_list
-    memberships = PropertyMembership.objects.select_related(
+    memberships_queryset = PropertyMembership.objects.select_related(
         "property", "user", "invited_by"
-    ).order_by("property__name", "user__username")[:300]
+    ).order_by("property__name", "user__username")
+    membership_query = request.GET.get("membership_q", "").strip()[:100]
+    membership_role_filter = request.GET.get("membership_role", "").strip()
+    if membership_query:
+        memberships_queryset = memberships_queryset.filter(
+            Q(property__name__icontains=membership_query)
+            | Q(property__address__icontains=membership_query)
+            | Q(user__username__icontains=membership_query)
+            | Q(user__email__icontains=membership_query)
+            | Q(invited_by__username__icontains=membership_query)
+        )
+    if membership_role_filter in dict(PropertyMembership.Role.choices):
+        memberships_queryset = memberships_queryset.filter(role=membership_role_filter)
+    membership_paginator = Paginator(memberships_queryset, 25)
+    membership_page = membership_paginator.get_page(request.GET.get("membership_page", 1))
+    memberships = membership_page.object_list
     audit_queryset = ActionLog.objects.select_related("user").all()
     audit_query = request.GET.get("audit_q", "").strip()[:100]
     audit_action = request.GET.get("action", "").strip()[:80]
@@ -246,6 +261,10 @@ def console(request):
         "property_filters": {"q": property_query, "status": property_status_filter, "owner": property_owner_filter},
         "property_owners": User.objects.filter(properties__isnull=False).distinct().order_by("username"),
         "memberships": memberships,
+        "membership_page": membership_page,
+        "membership_total": membership_paginator.count,
+        "membership_filters": {"q": membership_query, "role": membership_role_filter},
+        "membership_role_choices": PropertyMembership.Role.choices,
         "audit_entries": audit_page.object_list,
         "audit_page": audit_page,
         "audit_total": audit_paginator.count,

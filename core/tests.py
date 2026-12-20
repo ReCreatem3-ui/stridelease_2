@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from .auth_forms import SignUpForm
 from .dsa import LeaseExpiryTree, PaymentHistory, RenewalQueue
-from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, Tenant, TenantAccount, Unit, UserPreference
+from .models import ActionLog, Expense, Lease, MaintenanceAttachment, MaintenanceHistory, MaintenanceRequest, NotificationReadState, Payment, Property, PropertyMembership, Tenant, TenantAccount, Unit, UserPreference
 
 
 class LandingPageTests(TestCase):
@@ -1324,4 +1324,66 @@ class AdminAuditCsvExportTests(TestCase):
     def test_non_admin_cannot_export_audit_activity(self):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("admin_audit_export"))
+        self.assertEqual(response.status_code, 403)
+
+
+class AdminMembershipDirectoryTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(
+            username="membership-directory-admin", password="safe-test-password", is_staff=True,
+        )
+        self.owner = User.objects.create_user(
+            username="membership-directory-owner", password="safe-test-password",
+        )
+        self.manager = User.objects.create_user(
+            username="directory-manager", email="directory-manager@example.test", password="safe-test-password",
+        )
+        self.viewer = User.objects.create_user(
+            username="directory-viewer", email="directory-viewer@example.test", password="safe-test-password",
+        )
+        self.property = Property.objects.create(
+            owner=self.owner, name="Directory Test Residences", address="22 Directory Avenue",
+        )
+        PropertyMembership.objects.create(
+            property=self.property, user=self.manager, role=PropertyMembership.Role.MANAGER, invited_by=self.owner,
+        )
+        PropertyMembership.objects.create(
+            property=self.property, user=self.viewer, role=PropertyMembership.Role.VIEWER, invited_by=self.owner,
+        )
+        self.client.force_login(self.admin)
+
+    def test_membership_directory_filters_by_account_property_and_role(self):
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "roles", "membership_q": "directory-manager",
+            "membership_role": PropertyMembership.Role.MANAGER,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "directory-manager")
+        self.assertNotContains(response, "directory-viewer")
+
+        by_property = self.client.get(reverse("admin_console"), {
+            "tab": "roles", "membership_q": "Directory Test Residences",
+        })
+        self.assertContains(by_property, "directory-manager")
+        self.assertContains(by_property, "directory-viewer")
+
+    def test_membership_directory_paginates_and_retains_filters(self):
+        for index in range(26):
+            user = get_user_model().objects.create_user(
+                username=f"directory-extra-{index:02d}", password="safe-test-password",
+            )
+            PropertyMembership.objects.create(
+                property=self.property, user=user, role=PropertyMembership.Role.VIEWER, invited_by=self.owner,
+            )
+        response = self.client.get(reverse("admin_console"), {
+            "tab": "roles", "membership_q": "Directory Test", "membership_page": 2,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Page 2 of 2")
+        self.assertContains(response, "membership_q=Directory%20Test")
+
+    def test_non_admin_cannot_view_membership_directory(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("admin_console"), {"tab": "roles"})
         self.assertEqual(response.status_code, 403)
