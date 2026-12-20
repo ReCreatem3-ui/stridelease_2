@@ -66,6 +66,7 @@ def dashboard(request):
         return redirect("tenant_portal")
 
     if request.user.is_staff or request.user.is_superuser:
+        UserPreference.objects.get_or_create(user=request.user)
         today = timezone.localdate()
         active_leases = Lease.objects.filter(
             status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON],
@@ -938,6 +939,7 @@ def tenant_portal(request):
     if account is None:
         return redirect("dashboard")
     tenant = account.tenant
+    UserPreference.objects.get_or_create(user=request.user)
     leases = Lease.objects.filter(tenant=tenant).select_related("unit__property").order_by("-start_date")
     active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
     payments = Payment.objects.filter(lease__tenant=tenant).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
