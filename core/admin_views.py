@@ -114,6 +114,7 @@ def set_account_status(request, user_id):
 
 @_platform_admin_required
 @require_POST
+@transaction.atomic
 def set_account_role(request, user_id):
     User = get_user_model()
     target = get_object_or_404(User.objects.select_for_update(), pk=user_id)
@@ -167,6 +168,7 @@ def set_account_role(request, user_id):
 
 @_platform_admin_required
 @require_POST
+@transaction.atomic
 def set_property_status(request, property_id):
     prop = get_object_or_404(Property.objects.select_for_update(), pk=property_id)
     action = request.POST.get("action")
@@ -182,15 +184,17 @@ def set_property_status(request, property_id):
     prop.suspended_at = timezone.now() if action == "suspend" else None
     prop.suspended_by = request.user if action == "suspend" else None
     prop.save(update_fields=["is_suspended", "suspension_reason", "suspended_at", "suspended_by"])
-    ActionLog.objects.create(user=request.user, action_type=f"admin.property_{action}ed", payload_snapshot={
+    ActionLog.objects.create(user=request.user, action_type="admin.property_suspended" if action == "suspend" else "admin.property_restored", payload_snapshot={
         "property_id": prop.pk, "property_name": prop.name, "reason": reason,
     })
-    messages.success(request, f"{prop.name} {action}ed.")
+    status_label = "suspended" if action == "suspend" else "restored"
+    messages.success(request, f"{prop.name} {status_label}.")
     return redirect(reverse("admin_console") + "?tab=properties")
 
 
 @_platform_admin_required
 @require_POST
+@transaction.atomic
 def update_platform_configuration(request):
     fields = {
         "default_currency": {value for value, _ in PlatformConfiguration.Currency.choices},
