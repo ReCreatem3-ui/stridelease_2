@@ -69,6 +69,9 @@ def console(request):
         "lease_count": Lease.objects.count(),
         "maintenance_count": MaintenanceRequest.objects.exclude(status=MaintenanceRequest.Status.DONE).count(),
         "configuration": PlatformConfiguration.objects.first() or PlatformConfiguration(),
+        "currency_choices": PlatformConfiguration.Currency.choices,
+        "lease_duration_choices": PlatformConfiguration.LeaseDuration.choices,
+        "maintenance_priority_choices": PlatformConfiguration.MaintenancePriority.choices,
     }
     return render(request, "admin_console.html", context)
 
