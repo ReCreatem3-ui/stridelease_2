@@ -30,6 +30,13 @@ RECORD_CONFIG = {
 }
 
 
+def landing(request):
+    """Show the public landing page to visitors and the app to signed-in users."""
+    if request.user.is_authenticated:
+        return redirect("tenant_portal" if hasattr(request.user, "tenant_account") else "dashboard")
+    return render(request, "landing.html")
+
+
 def owned_records(kind, user):
     properties = accessible_properties(user)
     return {
