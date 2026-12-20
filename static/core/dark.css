@@ -314,3 +314,35 @@ body[data-theme="dark"] .admin-console-page .admin-search-form input,
 body[data-theme="dark"] .admin-console-page .admin-config-form > :is(input:not([type=checkbox]),select) { color:var(--d-t1); background:var(--d-in); border-color:var(--d-line2); }
 body[data-theme="dark"] .admin-console-page .admin-config-form > label { color:var(--d-t2); }
 body[data-theme="dark"] .admin-confirm-actions [data-admin-confirm-cancel] { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2); }
+
+
+/* Account switcher uses the shared dark-theme palette for every text state. */
+body[data-theme="dark"] .account-switcher-menu {
+  color:var(--d-t1);
+  background:var(--d-s1);
+  border-color:var(--d-line2);
+}
+body[data-theme="dark"] .account-switcher-current strong,
+body[data-theme="dark"] .account-switcher-history-copy strong,
+body[data-theme="dark"] .account-switcher-signout button {
+  color:var(--d-t1);
+}
+body[data-theme="dark"] .account-switcher-current span:not(.account-switcher-avatar),
+body[data-theme="dark"] .account-switcher-current small,
+body[data-theme="dark"] .account-switcher-history-copy span,
+body[data-theme="dark"] .account-switcher-history-copy small,
+body[data-theme="dark"] .account-switcher-section-label,
+body[data-theme="dark"] .account-switcher-empty {
+  color:var(--d-t2);
+}
+body[data-theme="dark"] .account-switcher-divider,
+body[data-theme="dark"] .account-switcher-add,
+body[data-theme="dark"] .account-switcher-signout {
+  border-color:var(--d-line);
+}
+body[data-theme="dark"] .account-switcher-add { color:var(--d-acc2); }
+body[data-theme="dark"] .account-switcher-history-item:hover,
+body[data-theme="dark"] .account-switcher-history-item:focus-visible,
+body[data-theme="dark"] .account-switcher-signout button:hover {
+  background:var(--d-s2);
+}
