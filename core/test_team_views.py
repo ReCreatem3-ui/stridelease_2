@@ -14,6 +14,7 @@ class RoleAwareTeamManagementTests(TestCase):
         self.admin_member = User.objects.create_user(username="team-admin-member", email="property-admin@example.com", password="test-pass")
         self.staff = User.objects.create_user(username="platform-admin", email="platform@example.com", password="test-pass", is_staff=True)
         self.property = Property.objects.create(owner=self.owner, name="Team House", address="1 Team Road")
+        self.new_member = User.objects.create_user(username="new-team-member", email="new-member@example.com", password="test-pass")
         self.membership = PropertyMembership.objects.create(
             property=self.property, user=self.manager, role=PropertyMembership.Role.MANAGER
         )
