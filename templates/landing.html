@@ -6,7 +6,7 @@
 <main class="landing-page">
   <header class="landing-header">
     <a class="landing-brand" href="{% url 'home' %}" aria-label="StrideLease home">
-      <span class="landing-brand-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span>
+      <span class="landing-brand-mark">{% include "includes/brand_mark.html" %}</span>
       <span>stride<strong>lease</strong></span>
     </a>
     <nav class="landing-nav" aria-label="Main navigation">
@@ -30,7 +30,7 @@
     <div class="landing-preview" aria-label="Illustration of the StrideLease portfolio dashboard">
       <div class="preview-window">
         <div class="preview-topbar">
-          <div class="preview-brand"><span class="preview-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span><strong>stride<span>lease</span></strong></div>
+          <div class="preview-brand"><span class="preview-mark">{% include "includes/brand_mark.html" %}</span><strong>stride<span>lease</span></strong></div>
           <span class="preview-period">Portfolio overview <i></i></span>
           <span class="preview-avatar">A</span>
         </div>
@@ -67,7 +67,7 @@
   </section>
 
   <footer class="landing-footer">
-    <a class="landing-brand landing-footer-brand" href="{% url 'home' %}"><span class="landing-brand-mark"><img src="{% static 'pwa/icon.svg' %}" alt="" aria-hidden="true"></span><span>stride<strong>lease</strong></span></a>
+    <a class="landing-brand landing-footer-brand" href="{% url 'home' %}"><span class="landing-brand-mark">{% include "includes/brand_mark.html" %}</span><span>stride<strong>lease</strong></span></a>
     <span>Clarity for your commercial property operations.</span>
     <a href="{% url 'login' %}">Log In <span aria-hidden="true">→</span></a>
   </footer>
