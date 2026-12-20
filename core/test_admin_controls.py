@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import ActionLog, PlatformConfiguration, Property, Tenant, TenantAccount
+from .models import ActionLog, PlatformConfiguration, Property, Tenant, TenantAccount, UserPreference
 from .permissions import accessible_properties, can_view_property
 
 
@@ -84,3 +84,46 @@ class AdministratorControlTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "System configuration")
         self.assertContains(response, "Default currency")
+
+
+class PlatformConfigurationWorkflowTests(TestCase):
+    def test_new_account_receives_platform_defaults(self):
+        PlatformConfiguration.objects.create(
+            default_currency="USD",
+            default_lease_duration="24",
+            default_maintenance_priority="URGENT",
+        )
+        response = self.client.post(reverse("signup"), {
+            "username": "new-config-user",
+            "first_name": "New",
+            "last_name": "User",
+            "email": "new-config-user@example.test",
+            "password1": "Better-Safe-Password-123!",
+            "password2": "Better-Safe-Password-123!",
+        })
+        self.assertEqual(response.status_code, 302)
+        user = get_user_model().objects.get(username="new-config-user")
+        preferences = UserPreference.objects.get(user=user)
+        self.assertEqual(preferences.currency, "USD")
+        self.assertEqual(preferences.default_lease_duration, "24")
+        self.assertEqual(preferences.default_maintenance_priority, "URGENT")
+
+    def test_platform_announcement_and_support_email_are_shown_in_workspace(self):
+        PlatformConfiguration.objects.create(
+            support_email="help@example.test",
+            announcement_enabled=True,
+            announcement_message="Scheduled maintenance tonight.",
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("admin_console"))
+        self.assertContains(response, "Scheduled maintenance tonight.")
+        self.assertContains(response, "mailto:help@example.test")
+
+    def test_disabled_or_empty_announcement_is_not_displayed(self):
+        PlatformConfiguration.objects.create(
+            announcement_enabled=False,
+            announcement_message="Do not show this message.",
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("admin_console"))
+        self.assertNotContains(response, "Do not show this message.")
