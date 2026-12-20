@@ -273,3 +273,13 @@ body[data-theme="dark"] .onboarding-step.is-complete { border-color:rgba(74,222,
   /* On phones the small eyebrow doubles as the page title, so it matches the other titles. */
   body[data-theme="dark"] .page-heading .eyebrow { color:var(--d-t1); }
 }
+
+
+/* Platform announcement in dark mode. */
+body[data-theme="dark"] .platform-announcement {
+  color:var(--d-t1);
+  border-color:var(--d-line2);
+  border-left-color:var(--d-acc);
+  background:var(--d-acc-bg);
+}
+body[data-theme="dark"] .platform-announcement-label { color:var(--d-acc2); }
