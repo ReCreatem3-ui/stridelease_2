@@ -30,7 +30,7 @@ class RoleAwareTeamManagementTests(TestCase):
         response = self.client.post(reverse("teams"), {
             "email": "new-member@example.com", "role": PropertyMembership.Role.ADMIN,
         })
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("teams") + "?property_id=" + str(self.property.pk))
         self.assertTrue(PropertyMembership.objects.filter(property=self.property, role="ADMIN", user__email="new-member@example.com").exists())
 
     def test_manager_can_add_manager_but_cannot_assign_property_admin(self):
@@ -38,7 +38,7 @@ class RoleAwareTeamManagementTests(TestCase):
         response = self.client.post(reverse("teams"), {
             "email": "new-member@example.com", "role": PropertyMembership.Role.MANAGER,
         })
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(response, reverse("teams") + "?property_id=" + str(self.property.pk))
         self.assertTrue(PropertyMembership.objects.filter(property=self.property, role="MANAGER", user__email="new-member@example.com").exists())
         response = self.client.post(reverse("teams"), {
             "email": "another-member@example.com", "role": PropertyMembership.Role.ADMIN,
@@ -53,11 +53,13 @@ class RoleAwareTeamManagementTests(TestCase):
         self.admin_membership.refresh_from_db()
         self.assertEqual(self.admin_membership.role, PropertyMembership.Role.ADMIN)
 
-    def test_viewer_cannot_open_team_management(self):
+    def test_viewer_can_view_team_but_cannot_manage_members(self):
         self.client.force_login(self.viewer)
         response = self.client.get(reverse("teams"))
         self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["selected_property"])
+        self.assertEqual(response.context["selected_property"], self.property)
+        self.assertFalse(response.context["can_manage_team"])
+        self.assertContains(response, "Current members")
 
     def test_tenant_cannot_open_team_management(self):
         tenant_user = get_user_model().objects.create_user(username="tenant-user", email="tenant@example.com", password="test-pass")
