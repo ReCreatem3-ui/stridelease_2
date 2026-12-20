@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load currency_tags %}
 {% block title %}Settings{% endblock %}
 {% block mobile_title %}Settings{% endblock %}
 {% block breadcrumb %}Settings{% endblock %}
@@ -27,6 +28,7 @@
     <h2>Account</h2>
     <a class="settings-reference-row" href="{% url 'password_change' %}"><strong>Change password</strong><b>›</b></a>
     <label class="settings-field settings-field-chevron"><span>Currency</span><select name="currency"><option value="PHP" {% if preferences.currency == "PHP" %}selected{% endif %}>Philippine Peso (₱)</option><option value="USD" {% if preferences.currency == "USD" %}selected{% endif %}>US Dollar ($)</option><option value="EUR" {% if preferences.currency == "EUR" %}selected{% endif %}>Euro (€)</option></select></label>
+    <p class="settings-note">Financial records remain stored in Philippine pesos. Changing this preference converts displayed amounts across the workspace using cached exchange rates. {% currency_rate_status preferences.currency %}</p>
   </section>
 
   <section class="settings-reference-group">
