@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -1640,3 +1641,13 @@ class AdminConsolePresentationRegressionTests(TestCase):
         self.assertContains(response, 'data-admin-confirm-dialog')
         self.assertContains(response, 'data-admin-confirm-cancel')
         self.assertContains(response, 'data-admin-confirm-continue')
+
+
+class TenantMobileNavigationIconTests(TestCase):
+    def test_tenant_bottom_navigation_uses_the_same_svg_icon_pattern(self):
+        template = (Path(__file__).resolve().parent.parent / "templates" / "base.html").read_text()
+        tenant_nav = template.split('{% if user.tenant_account %}', 1)[-1].split('{% else %}', 1)[0]
+        primary_nav = template.split('<nav class="mobile-bottom-nav"', 1)[-1]
+        tenant_bottom_nav = primary_nav.split('{% else %}', 1)[0]
+        self.assertEqual(tenant_bottom_nav.count("<svg"), 4)
+        self.assertEqual(tenant_bottom_nav.count("</svg>"), 4)
