@@ -25,7 +25,7 @@
 {% if account.tenant_account %}<p class="admin-account-linked-tenant"><strong>Linked tenant record:</strong> {{ account.tenant_account.tenant.company_name }} · {{ account.tenant_account.tenant.email|default:"No tenant email" }}</p>{% endif %}
 </section>
 <section class="panel"><div class="panel-heading"><div><h2>Recent account activity</h2><p>Latest 20 events performed by or recorded against this account. Activity is read-only.</p></div></div>
-<div class="table-scroll"><table class="data-table"><thead><tr><th>ACTOR</th><th>ACTION</th><th>DETAILS</th><th>DATE</th></tr></thead><tbody>{% for entry in activity %}<tr><td>{{ entry.user|default:"System" }}</td><td>{{ entry.action_type }}</td><td><pre class="admin-audit-payload">{{ entry.payload_snapshot|pprint }}</pre></td><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td></tr>{% empty %}<tr><td colspan="4">No recorded activity for this account.</td></tr>{% endfor %}</tbody></table></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>ACTOR</th><th>ACTION</th><th>DETAILS</th><th>DATE</th></tr></thead><tbody>{% for entry in activity %}<tr><td>{{ entry.user|default:"System" }}</td><td>{{ entry.display_action }}</td><td><pre class="admin-audit-payload">{{ entry.display_payload }}</pre></td><td>{{ entry.created_at|date:"M j, Y · g:i A" }}</td></tr>{% empty %}<tr><td colspan="4">No recorded activity for this account.</td></tr>{% endfor %}</tbody></table></div>
 </section>
 </div>
 {% endblock %}
