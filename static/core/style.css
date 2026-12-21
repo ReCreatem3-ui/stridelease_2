@@ -2326,3 +2326,122 @@ body[data-theme="dark"] .tenant-lease-highlight span,body[data-theme="dark"] .te
 body[data-theme="dark"] .tenant-request-form label { color:var(--d-t2); }
 body[data-theme="dark"] .tenant-request-form input,body[data-theme="dark"] .tenant-request-form textarea { color:var(--d-t1); background:var(--d-in); border-color:var(--d-line2); }
 body[data-theme="dark"] .tenant-workspace .empty-state { color:var(--d-t3); }
+
+
+/* Admin Console finishing pass: keep dense controls readable without changing workflows. */
+.admin-console-page { min-width:0; }
+.admin-console-page .admin-console-tabs {
+  display:flex; gap:6px; overflow-x:auto; overscroll-behavior-x:contain;
+  padding:7px; scrollbar-width:thin; -webkit-overflow-scrolling:touch;
+}
+.admin-console-page .admin-console-tabs a { flex:0 0 auto; min-height:40px; display:inline-flex; align-items:center; }
+.admin-console-page .metric-card { display:flex; flex-direction:column; align-items:flex-start; min-height:132px; }
+.admin-console-page .metric-drilldown-action { margin-top:auto; padding-top:10px; }
+.admin-console-page .panel { min-width:0; }
+.admin-console-page .panel-heading { min-width:0; }
+.admin-console-page .panel-heading > div { min-width:0; }
+.admin-console-page .table-scroll { max-width:100%; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; }
+.admin-console-page .data-table { min-width:820px; }
+.admin-console-page .data-table th { position:sticky; top:0; z-index:1; }
+.admin-console-page .data-table td { vertical-align:top; }
+.admin-console-page .data-table td form { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; gap:7px; min-width:150px; max-width:260px; margin:5px 0; }
+.admin-console-page .data-table td form select,
+.admin-console-page .data-table td form input:not([type=checkbox]) { width:100%; min-width:0; }
+.admin-console-page .data-table td form label { align-items:flex-start; overflow-wrap:anywhere; }
+.admin-console-page .data-table td form .button { justify-self:start; }
+.admin-console-page .admin-account-filters,
+.admin-console-page .admin-property-filters,
+.admin-console-page .admin-audit-filters {
+  align-items:end; gap:12px; margin:0 0 18px; padding:16px;
+  border:1px solid var(--line,#dce3ed); border-radius:12px;
+  background:var(--surface-soft,#f8fafc);
+}
+.admin-console-page .admin-account-filters label,
+.admin-console-page .admin-property-filters label,
+.admin-console-page .admin-audit-filters label { min-width:0; }
+.admin-console-page .admin-account-filters input,
+.admin-console-page .admin-account-filters select,
+.admin-console-page .admin-property-filters input,
+.admin-console-page .admin-property-filters select,
+.admin-console-page .admin-audit-filters input,
+.admin-console-page .admin-audit-filters select { width:100%; min-width:0; }
+.admin-console-page .admin-account-filter-actions,
+.admin-console-page .admin-property-filter-actions,
+.admin-console-page .admin-audit-filter-actions { align-items:center; flex-wrap:wrap; }
+.admin-console-page .admin-audit-pagination { gap:9px; }
+.admin-console-page .admin-audit-payload { max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap; }
+.admin-console-page .admin-config-form { align-items:end; }
+.admin-console-page .admin-config-form > label { min-width:0; line-height:1.5; }
+.admin-console-page .admin-config-form > button { grid-column:1/-1; }
+.admin-console-page :is(a,button,input,select,textarea):focus-visible { outline:3px solid var(--accent,#3b82f6); outline-offset:2px; }
+.admin-confirm-dialog { color:var(--text,#172337); background:var(--white,#fff); }
+.admin-confirm-dialog .admin-confirm-actions [data-admin-confirm-cancel] { color:var(--text,#34445c); background:var(--surface-soft,#f2f5f9); border-color:var(--line,#d7e0eb); }
+body[data-theme="dark"] .admin-console-page .metric-card,
+body[data-theme="dark"] .admin-console-page > .panel {
+  color:var(--d-t1); background:var(--d-s1); border-color:var(--d-line); box-shadow:var(--d-card-shadow);
+}
+body[data-theme="dark"] .admin-console-page .metric-label,
+body[data-theme="dark"] .admin-console-page .panel-heading p,
+body[data-theme="dark"] .admin-console-page .data-table th { color:var(--d-t3); }
+body[data-theme="dark"] .admin-console-page .metric-value,
+body[data-theme="dark"] .admin-console-page .panel-heading h2,
+body[data-theme="dark"] .admin-console-page .data-table td { color:var(--d-t1); }
+body[data-theme="dark"] .admin-console-page .data-table th { background:var(--d-s2); }
+body[data-theme="dark"] .admin-console-page .data-table td { border-color:var(--d-line); }
+body[data-theme="dark"] .admin-console-page .data-table tbody tr:hover { background:var(--d-s2); }
+body[data-theme="dark"] .admin-console-page .data-table form select,
+body[data-theme="dark"] .admin-console-page .data-table form input:not([type=checkbox]),
+body[data-theme="dark"] .admin-console-page .admin-account-filters input,
+body[data-theme="dark"] .admin-console-page .admin-account-filters select,
+body[data-theme="dark"] .admin-console-page .admin-property-filters input,
+body[data-theme="dark"] .admin-console-page .admin-property-filters select,
+body[data-theme="dark"] .admin-console-page .admin-audit-filters input,
+body[data-theme="dark"] .admin-console-page .admin-audit-filters select,
+body[data-theme="dark"] .admin-console-page .admin-config-form > input:not([type=checkbox]),
+body[data-theme="dark"] .admin-console-page .admin-config-form > select {
+  color:var(--d-t1); background:var(--d-in); border-color:var(--d-line2);
+}
+body[data-theme="dark"] .admin-console-page .admin-account-filters,
+body[data-theme="dark"] .admin-console-page .admin-property-filters,
+body[data-theme="dark"] .admin-console-page .admin-audit-filters {
+  background:var(--d-s2); border-color:var(--d-line);
+}
+body[data-theme="dark"] .admin-console-page .admin-account-filters label,
+body[data-theme="dark"] .admin-console-page .admin-property-filters label,
+body[data-theme="dark"] .admin-console-page .admin-audit-filters label,
+body[data-theme="dark"] .admin-console-page .admin-config-form > label { color:var(--d-t2); }
+body[data-theme="dark"] .admin-confirm-dialog { color:var(--d-t1); background:var(--d-s1); border-color:var(--d-line); }
+body[data-theme="dark"] .admin-confirm-dialog .admin-confirm-content h2 { color:var(--d-t1); }
+body[data-theme="dark"] .admin-confirm-dialog .admin-confirm-content p:not(.eyebrow) { color:var(--d-t2); }
+body[data-theme="dark"] .admin-confirm-dialog .admin-confirm-actions [data-admin-confirm-cancel] { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2); }
+@media (max-width:900px) {
+  .admin-console-page .admin-console-tabs { margin-right:-2px; }
+  .admin-console-page .data-table { min-width:780px; }
+}
+@media (max-width:600px) {
+  .admin-console-page .page-heading { margin-bottom:14px; }
+  .admin-console-page .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-console-page .metric-card { min-height:116px; padding:14px; }
+  .admin-console-page .metric-value { font-size:25px; }
+  .admin-console-page .panel-heading { flex-direction:column; align-items:flex-start; }
+  .admin-console-page .admin-account-filters,
+  .admin-console-page .admin-property-filters,
+  .admin-console-page .admin-audit-filters { grid-template-columns:minmax(0,1fr); }
+  .admin-console-page .admin-account-filter-actions,
+  .admin-console-page .admin-property-filter-actions,
+  .admin-console-page .admin-audit-filter-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .admin-console-page .admin-account-filter-actions .button,
+  .admin-console-page .admin-property-filter-actions .button,
+  .admin-console-page .admin-audit-filter-actions .button { width:100%; text-align:center; }
+  .admin-console-page .admin-config-form { grid-template-columns:minmax(0,1fr); }
+  .admin-console-page .admin-config-form > button { grid-column:auto; width:100%; }
+  .admin-confirm-dialog .admin-confirm-content { padding:20px; }
+  .admin-confirm-dialog .admin-confirm-actions { display:grid; grid-template-columns:1fr; }
+  .admin-confirm-dialog .admin-confirm-actions button { width:100%; }
+}
+@media (max-width:380px) {
+  .admin-console-page .metric-grid { grid-template-columns:1fr; }
+  .admin-console-page .admin-account-filter-actions,
+  .admin-console-page .admin-property-filter-actions,
+  .admin-console-page .admin-audit-filter-actions { grid-template-columns:1fr; }
+}
