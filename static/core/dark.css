@@ -381,3 +381,25 @@ body.admin-account[data-theme="dark"] textarea { color:var(--d-t1); background:v
 @media (max-width:760px) {
   body.admin-account[data-theme="dark"] .page-content { background:var(--d-bg); }
 }
+
+
+/* Administrator detail and navigation contrast corrections. */
+body.admin-account[data-theme="dark"] .admin-account-detail-page .admin-account-detail-grid > div,
+body.admin-account[data-theme="dark"] .admin-property-detail-page .admin-property-summary > div { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .admin-account-detail-page .admin-account-detail-grid span,
+body.admin-account[data-theme="dark"] .admin-property-detail-page .admin-property-summary span { color:var(--d-t3); }
+body.admin-account[data-theme="dark"] .admin-account-detail-page .admin-account-detail-grid strong,
+body.admin-account[data-theme="dark"] .admin-account-detail-page .admin-account-linked-tenant { color:var(--d-t1); }
+body.admin-account[data-theme="dark"] .admin-overview-activity-list article,
+body.admin-account[data-theme="dark"] .admin-overview-quick-actions > a { border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .admin-overview-activity-list strong { color:var(--d-t1); }
+body.admin-account[data-theme="dark"] .admin-overview-activity-list span { color:var(--d-t3); }
+body.admin-account[data-theme="dark"] .admin-overview-quick-actions > a { color:var(--d-acc2); }
+body.admin-account[data-theme="dark"] .admin-console-page .table-scroll::after { color:var(--d-t3); background:var(--d-s2); }
+body.admin-account[data-theme="dark"] .admin-console-page .button-danger { color:#fff; background:#b93642; border-color:#d34c58; }
+body.admin-account[data-theme="dark"] .admin-console-page [data-tenant-role-fields] label,
+body.admin-account[data-theme="dark"] .admin-console-page .admin-unlink-confirm { color:var(--d-t2); }
+@media(max-width:760px) {
+ body.admin-account[data-theme="dark"] .topbar { color:var(--d-t1); background:var(--d-bg2); border-color:var(--d-line); }
+ body.admin-account[data-theme="dark"] .menu-toggle::before, body.admin-account[data-theme="dark"] .mobile-brand, body.admin-account[data-theme="dark"] .topbar .icon-button { color:var(--d-t1); }
+}
