@@ -3,6 +3,7 @@ class TenantPortalIsolationMiddleware:
     ALLOWED_PREFIXES = (
         "/tenant-portal/",
         "/settings/",
+        "/accounts/login/",
         "/accounts/password-change/",
         "/accounts/logout/",
         "/static/",
