@@ -231,19 +231,31 @@ def console(request):
     membership_paginator = Paginator(memberships_queryset, 25)
     membership_page = membership_paginator.get_page(request.GET.get("membership_page", 1))
     memberships = membership_page.object_list
-    tenant_records_queryset = Tenant.objects.select_related("owner").order_by("company_name", "pk")
+    tenant_sort_options = {"company": "company_name", "contact": "contact_name", "email": "email", "owner": "owner__username"}
+    tenant_sort = request.GET.get("tenant_sort", "company")
+    if tenant_sort not in tenant_sort_options:
+        tenant_sort = "company"
+    tenant_records_queryset = Tenant.objects.select_related("owner").order_by(tenant_sort_options[tenant_sort], "pk")
     tenant_records_paginator = Paginator(tenant_records_queryset, 25)
     tenant_records_page = tenant_records_paginator.get_page(request.GET.get("tenant_page", 1))
 
+    lease_sort_options = {"tenant": "tenant__company_name", "property": "unit__property__name", "status": "status", "start": "start_date", "end": "end_date", "rent": "monthly_rent"}
+    lease_sort = request.GET.get("lease_sort", "start")
+    if lease_sort not in lease_sort_options:
+        lease_sort = "start"
     lease_records_queryset = Lease.objects.select_related(
         "tenant", "unit__property"
-    ).order_by("-start_date", "-pk")
+    ).order_by(lease_sort_options[lease_sort], "-pk")
     lease_records_paginator = Paginator(lease_records_queryset, 25)
     lease_records_page = lease_records_paginator.get_page(request.GET.get("lease_page", 1))
 
+    maintenance_sort_options = {"issue": "issue", "property": "unit__property__name", "priority": "priority", "status": "status", "reported": "created_at"}
+    maintenance_sort = request.GET.get("maintenance_sort", "reported")
+    if maintenance_sort not in maintenance_sort_options:
+        maintenance_sort = "reported"
     maintenance_records_queryset = MaintenanceRequest.objects.exclude(
         status=MaintenanceRequest.Status.DONE
-    ).select_related("unit__property").order_by("-created_at", "-pk")
+    ).select_related("unit__property").order_by(maintenance_sort_options[maintenance_sort], "-pk")
     maintenance_records_paginator = Paginator(maintenance_records_queryset, 25)
     maintenance_records_page = maintenance_records_paginator.get_page(
         request.GET.get("maintenance_page", 1)
@@ -286,6 +298,9 @@ def console(request):
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "tenant_records_page": tenant_records_page,
         "tenant_records_total": tenant_records_paginator.count,
+        "tenant_sort": tenant_sort,
+        "lease_sort": lease_sort,
+        "maintenance_sort": maintenance_sort,
         "lease_records_page": lease_records_page,
         "lease_records_total": lease_records_paginator.count,
         "maintenance_records_page": maintenance_records_page,
