@@ -505,7 +505,8 @@ class TenantPortalTests(TestCase):
         response = self.client.get(reverse("dashboard"))
         self.assertRedirects(response, reverse("tenant_portal"))
         response = self.client.get(reverse("settings"))
-        self.assertRedirects(response, reverse("tenant_portal"))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["is_tenant"])
 
     def test_tenant_can_submit_maintenance_for_linked_active_unit_only(self):
         self.client.force_login(self.tenant_user)
@@ -516,6 +517,52 @@ class TenantPortalTests(TestCase):
         item = MaintenanceRequest.objects.get(issue="Bathroom light not working")
         self.assertEqual(item.unit, self.unit)
         self.assertEqual(item.history.first().note, "Submitted by tenant")
+
+
+    def test_tenant_sections_render_as_separate_workspace_views(self):
+        self.client.force_login(self.tenant_user)
+        for section, active_page in (
+            ("dashboard", "tenant_dashboard"),
+            ("lease", "tenant_lease"),
+            ("payments", "tenant_payments"),
+            ("maintenance", "tenant_maintenance"),
+        ):
+            response = self.client.get(reverse("tenant_portal"), {"section": section})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["tenant_section"], section)
+            self.assertEqual(response.context["active_page"], active_page)
+            self.assertContains(response, 'class="app-shell"')
+            self.assertContains(response, 'class="mobile-bottom-nav"')
+
+    def test_tenant_settings_only_show_tenant_preferences(self):
+        self.client.force_login(self.tenant_user)
+        response = self.client.get(reverse("settings"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tenant")
+        self.assertNotContains(response, "Management Defaults")
+        self.assertNotContains(response, "Team &amp; Roles")
+        self.assertContains(response, "Maintenance updates")
+
+    def test_tenant_can_save_personal_settings_without_manager_fields(self):
+        self.client.force_login(self.tenant_user)
+        response = self.client.post(reverse("settings"), {
+            "theme": "dark",
+            "currency": "USD",
+            "date_format": "DD/MM/YYYY",
+            "time_format": "24h",
+            "dashboard_density": "compact",
+            "language": "en",
+            "reminder_rent_days": "7",
+            "maintenance_updates": "on",
+            "in_app_notifications": "on",
+        })
+        self.assertRedirects(response, reverse("settings"))
+        preferences = UserPreference.objects.get(user=self.tenant_user)
+        self.assertEqual(preferences.theme, "dark")
+        self.assertEqual(preferences.currency, "USD")
+        self.assertEqual(preferences.reminder_rent_days, 7)
+        self.assertTrue(preferences.maintenance_updates)
+        self.assertTrue(preferences.in_app_notifications)
 
 
 class ExpenseLedgerTests(TestCase):
