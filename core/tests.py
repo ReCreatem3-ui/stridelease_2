@@ -443,6 +443,27 @@ class AccountSwitcherTests(TestCase):
         self.assertContains(response, 'name="password"')
         self.assertNotContains(response, 'data-account-switcher-toggle')
 
+    def test_tenant_can_open_previous_account_login_form_without_losing_current_session(self):
+        self.client.force_login(self.tenant)
+        response = self.client.get(reverse("login"), {
+            "account_email": self.manager.email,
+            "role": "manager",
+            "add_account": "1",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.tenant.pk)
+        self.assertContains(response, self.manager.email)
+
+    def test_tenant_cannot_open_normal_login_route_while_authenticated(self):
+        self.client.force_login(self.tenant)
+        response = self.client.get(reverse("login"))
+        self.assertRedirects(response, reverse("tenant_portal"))
+
+    def test_remembered_account_links_request_add_account_mode(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "&amp;add_account=1")
+
     def test_account_switcher_does_not_embed_passwords_or_tokens(self):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("dashboard"))
