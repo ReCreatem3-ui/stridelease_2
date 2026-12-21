@@ -42,7 +42,9 @@
 
   const installButton = document.querySelector("[data-install-app]");
   const installHelp = document.querySelector("[data-install-app-help]");
+  const installMessage = document.querySelector("[data-install-app-message]");
   const installInstructions = document.querySelector("[data-install-app-instructions]");
+  const installConfirm = document.querySelector("[data-install-app-confirm]");
   const installClose = document.querySelector("[data-install-app-close]");
   const standaloneQuery = window.matchMedia("(display-mode: standalone)");
   const isInstalled = () => standaloneQuery.matches || window.navigator.standalone === true;
@@ -50,20 +52,29 @@
     if (installHelp) installHelp.hidden = true;
     if (installButton) installButton.setAttribute("aria-expanded", "false");
   };
-  const showInstallHelp = () => {
+  const showInstallConfirmation = () => {
+    if (!installHelp || !installButton) return;
+    if (installMessage) installMessage.hidden = false;
+    if (installInstructions) installInstructions.hidden = true;
+    if (installConfirm) installConfirm.hidden = false;
+    installHelp.hidden = false;
+    installButton.setAttribute("aria-expanded", "true");
+  };
+  const showManualInstallHelp = () => {
     if (!installHelp || !installButton) return;
     const userAgent = window.navigator.userAgent || "";
-    let instructions = "Open your browser menu and choose “Install app” or “Add to Home screen”.";
+    let instructions = "This browser does not provide a direct install prompt. Open its menu and choose “Install app” or “Add to Home screen”.";
     if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
-      instructions = "In Safari, tap Share, then choose “Add to Home Screen”.";
+      instructions = "On iPhone or iPad, tap Share in Safari, then choose “Add to Home Screen”.";
     } else if (/Android/i.test(userAgent)) {
-      instructions = "Open the browser menu (⋮), then choose “Install app” or “Add to Home screen”.";
-    } else if (/Edg\//.test(userAgent)) {
-      instructions = "In Microsoft Edge, open Settings and more (⋯), then choose Apps → Install this site as an app.";
-    } else if (/Chrome\//.test(userAgent)) {
-      instructions = "In Chrome, use the Install icon in the address bar, or open ⋮ → Cast, save, and share → Install page as app.";
+      instructions = "Open the browser menu and choose “Install app” or “Add to Home screen”.";
     }
-    if (installInstructions) installInstructions.textContent = instructions;
+    if (installMessage) installMessage.hidden = true;
+    if (installInstructions) {
+      installInstructions.textContent = instructions;
+      installInstructions.hidden = false;
+    }
+    if (installConfirm) installConfirm.hidden = true;
     installHelp.hidden = false;
     installButton.setAttribute("aria-expanded", "true");
   };
@@ -75,27 +86,32 @@
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    syncInstallAvailability();
   });
   if (installButton) {
-    installButton.addEventListener("click", async () => {
+    installButton.addEventListener("click", () => {
       if (isInstalled()) return;
-      if (!deferredInstallPrompt) {
-        if (installHelp?.hidden) showInstallHelp();
-        else closeInstallHelp();
-        return;
-      }
-      const promptEvent = deferredInstallPrompt;
-      deferredInstallPrompt = null;
-      try {
-        await promptEvent.prompt();
-        const choice = await promptEvent.userChoice;
-        if (choice?.outcome === "accepted") closeInstallHelp();
-        else showInstallHelp();
-      } catch (_) {
-        showInstallHelp();
-      }
+      if (installHelp && !installHelp.hidden) closeInstallHelp();
+      else showInstallConfirmation();
     });
+    if (installConfirm) {
+      installConfirm.addEventListener("click", async () => {
+        if (isInstalled()) return;
+        const promptEvent = deferredInstallPrompt;
+        if (!promptEvent) {
+          showManualInstallHelp();
+          return;
+        }
+        deferredInstallPrompt = null;
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          if (choice?.outcome === "accepted") closeInstallHelp();
+          else showInstallConfirmation();
+        } catch (_) {
+          showManualInstallHelp();
+        }
+      });
+    }
     if (installClose) installClose.addEventListener("click", closeInstallHelp);
     document.addEventListener("click", (event) => {
       if (installHelp && !installHelp.hidden && !installHelp.contains(event.target) && !installButton.contains(event.target)) closeInstallHelp();
