@@ -513,7 +513,7 @@ class TenantPortalTests(TestCase):
         response = self.client.post(reverse("tenant_portal"), {
             "issue": "Bathroom light not working", "details": "The ceiling light stopped working."
         })
-        self.assertRedirects(response, reverse("tenant_portal"))
+        self.assertRedirects(response, f"{reverse('tenant_portal')}?section=maintenance")
         item = MaintenanceRequest.objects.get(issue="Bathroom light not working")
         self.assertEqual(item.unit, self.unit)
         self.assertEqual(item.history.first().note, "Submitted by tenant")
