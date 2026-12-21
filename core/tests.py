@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -1608,3 +1609,44 @@ class AdminConfirmationDialogTests(TestCase):
         self.assertContains(response, 'initializeAdminConfirmations();')
         self.assertContains(response, 'document.addEventListener("submit"')
         self.assertContains(response, 'form.requestSubmit(submitter)')
+
+
+class AdminConsolePresentationRegressionTests(TestCase):
+    """Ensure every Admin Console section continues to render for administrators."""
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin-presentation-check", password="safe-test-password", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+    def test_all_seven_console_sections_render_with_one_active_navigation_item(self):
+        sections = (
+            "overview", "accounts", "properties", "records",
+            "roles", "audit", "configuration",
+        )
+        for section in sections:
+            with self.subTest(section=section):
+                response = self.client.get(reverse("admin_console"), {"tab": section})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'class="admin-console-page"')
+                self.assertContains(response, 'aria-label="Admin Console sections"')
+                self.assertContains(response, f'?tab={section}')
+                self.assertContains(response, 'aria-current="page"')
+
+    def test_admin_console_keeps_mobile_navigation_and_confirmation_controls(self):
+        response = self.client.get(reverse("admin_console"), {"tab": "accounts"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="admin-console-tabs"')
+        self.assertContains(response, 'data-admin-confirm-dialog')
+        self.assertContains(response, 'data-admin-confirm-cancel')
+        self.assertContains(response, 'data-admin-confirm-continue')
+
+
+class TenantMobileNavigationIconTests(TestCase):
+    def test_tenant_bottom_navigation_uses_the_same_svg_icon_pattern(self):
+        template = (Path(__file__).resolve().parent.parent / "templates" / "base.html").read_text()
+        primary_nav = template.split('<nav class="mobile-bottom-nav"', 1)[-1]
+        tenant_bottom_nav = primary_nav.split('{% else %}', 1)[0]
+        self.assertEqual(tenant_bottom_nav.count("<svg"), 4)
+        self.assertEqual(tenant_bottom_nav.count("</svg>"), 4)

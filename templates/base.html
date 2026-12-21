@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="{% static 'core/dark.css' %}">
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}" data-currency="{{ user.preferences.currency|default:'PHP' }}">
+<body class="{% block body_class %}{% endblock %}{% if user.is_staff or user.is_superuser %} admin-account{% endif %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}" data-currency="{{ user.preferences.currency|default:'PHP' }}">
 {% if user.is_authenticated and not request.resolver_match.url_name == 'login' %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
@@ -136,10 +136,10 @@
     </section>
     <nav class="mobile-bottom-nav" aria-label="Primary navigation">
       {% if user.tenant_account %}
-      <a class="{% if active_page == 'tenant_dashboard' %}active{% endif %}" href="{% url 'tenant_portal' %}"><span>Home</span></a>
-      <a class="{% if active_page == 'tenant_lease' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=lease"><span>Lease</span></a>
-      <a class="{% if active_page == 'tenant_payments' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=payments"><span>Payments</span></a>
-      <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'settings' %}"><span>Settings</span></a>
+      <a class="{% if active_page == 'tenant_dashboard' %}active{% endif %}" href="{% url 'tenant_portal' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Home</span></a>
+      <a class="{% if active_page == 'tenant_lease' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=lease"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M9 13h6M9 17h6"/></svg><span>Lease</span></a>
+      <a class="{% if active_page == 'tenant_payments' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=payments"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Payments</span></a>
+      <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'settings' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></a>
       {% else %}
       <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
       <a class="{% if active_page == 'portfolio' %}active{% endif %}" href="{% url 'portfolio' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg><span>Portfolio</span></a>
