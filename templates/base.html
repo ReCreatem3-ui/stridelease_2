@@ -105,9 +105,13 @@
         <div class="install-app-control">
           <button class="install-app-button" type="button" data-install-app aria-expanded="false" aria-controls="install-app-help">Install app</button>
           <section class="install-app-help" id="install-app-help" data-install-app-help hidden role="dialog" aria-label="Install StrideLease">
-            <button class="install-app-help-close" type="button" data-install-app-close aria-label="Close install instructions">×</button>
-            <strong>Install StrideLease</strong>
-            <p data-install-app-instructions>Use your browser menu to add StrideLease to your device.</p>
+            <strong>Install StrideLease?</strong>
+            <p data-install-app-message>Install StrideLease on this device for a quicker, app-like experience.</p>
+            <p class="install-app-manual" data-install-app-instructions hidden></p>
+            <div class="install-app-help-actions">
+              <button class="install-app-confirm" type="button" data-install-app-confirm>Continue</button>
+              <button class="install-app-cancel" type="button" data-install-app-close>Not now</button>
+            </div>
           </section>
         </div>
         {% local_date as today %}<span class="topbar-date">{{ today|preference_date:user.preferences.date_format }}</span><span class="topbar-time" data-time-format="{{ user.preferences.time_format|default:'12h' }}">--:--</span>

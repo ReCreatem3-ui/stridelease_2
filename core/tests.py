@@ -1695,15 +1695,18 @@ class AdministratorAuditRemediationTests(TestCase):
 
 
 class PwaInstallOptionTests(TestCase):
-    def test_shared_workspace_exposes_compact_install_option_and_help(self):
+    def test_shared_workspace_exposes_two_step_install_confirmation(self):
         template = (Path(__file__).resolve().parent.parent / "templates" / "base.html").read_text()
         self.assertIn('class="install-app-button"', template)
         self.assertIn('data-install-app-help', template)
-        self.assertIn('data-install-app-instructions', template)
+        self.assertIn('Install StrideLease?', template)
+        self.assertIn('data-install-app-confirm', template)
+        self.assertIn('data-install-app-close', template)
 
-    def test_install_option_has_native_prompt_and_browser_fallback(self):
+    def test_confirmation_invokes_native_prompt_before_manual_fallback(self):
         script = (Path(__file__).resolve().parent.parent / "static" / "core" / "app.js").read_text()
         self.assertIn('beforeinstallprompt', script)
-        self.assertIn('display-mode: standalone', script)
+        self.assertIn('promptEvent.prompt()', script)
+        self.assertIn('showManualInstallHelp()', script)
         self.assertIn('Add to Home Screen', script)
-        self.assertIn('Install this site as an app', script)
+        self.assertIn('display-mode: standalone', script)

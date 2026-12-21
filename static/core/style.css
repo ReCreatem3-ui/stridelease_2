@@ -279,14 +279,14 @@ textarea.form-input { min-height: 75px; resize: vertical; }
   white-space: nowrap;
 }
 .install-app-button:hover { background: #eaf2ff; }
-.install-app-button[hidden], .install-app-help[hidden] { display: none; }
+.install-app-button[hidden], .install-app-help[hidden], .install-app-help [hidden] { display: none !important; }
 .install-app-help {
   position: absolute;
   z-index: 20;
   top: calc(100% + 10px);
   right: 0;
   width: min(270px, calc(100vw - 28px));
-  padding: 15px 34px 14px 15px;
+  padding: 14px;
   border: 1px solid #dce4ef;
   border-radius: 11px;
   color: #243247;
@@ -297,17 +297,19 @@ textarea.form-input { min-height: 75px; resize: vertical; }
 }
 .install-app-help strong { display: block; margin-bottom: 5px; font-size: 12px; }
 .install-app-help p { margin: 0; color: #617087; }
-.install-app-help-close {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  border: 0;
-  color: #718096;
-  background: transparent;
+.install-app-help-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 11px; }
+.install-app-help-actions button {
+  min-height: 27px;
+  padding: 0 9px;
+  border: 1px solid #d8e1ee;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 19px;
-  line-height: 1;
+  font: inherit;
+  font-weight: 700;
 }
+.install-app-confirm { color: #fff; background: #3478e5; border-color: #3478e5 !important; }
+.install-app-cancel { color: #52627a; background: #f7f9fc; }
+.install-app-manual { margin-top: 2px !important; }
 
 @media (max-width: 760px) {
   body { padding-bottom: env(safe-area-inset-bottom); }
