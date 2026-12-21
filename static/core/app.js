@@ -334,7 +334,7 @@
           link.className = "account-switcher-history-item";
           const email = item.email || item.username || "";
           const role = ["admin", "tenant", "manager"].includes(item.role) ? item.role : "manager";
-          link.href = `/accounts/login/?account_email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}`;
+          link.href = `/accounts/login/?account_email=${encodeURIComponent(email)}&role=${encodeURIComponent(role)}&add_account=1`;
           const avatar = document.createElement("span");
           avatar.className = "account-switcher-avatar";
           avatar.textContent = String(item.name || email || "?").trim().charAt(0).toUpperCase();
