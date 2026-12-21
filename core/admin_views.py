@@ -40,6 +40,15 @@ def _lock_active_platform_administrators(User):
     )
 
 
+
+def _prepare_audit_entries(entries):
+    """Attach human-readable action labels and safely escaped JSON detail text."""
+    for entry in entries:
+        action = (entry.action_type or "").replace(".", " · ").replace("_", " ")
+        entry.display_action = action.strip().title() or "Platform activity"
+        entry.display_payload = json.dumps(entry.payload_snapshot or {}, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+    return entries
+
 def _account_role(user):
     if hasattr(user, "tenant_account"):
         return "Tenant"
@@ -61,7 +70,7 @@ def account_detail(request, user_id):
         "property", "invited_by"
     ).order_by("property__name")
     activity_filter = Q(user=account) | Q(payload_snapshot__target_user_id=account.pk)
-    activity = ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]
+    activity = _prepare_audit_entries(list(ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]))
     return render(request, "admin_account_detail.html", {
         "active_page": "admin_console",
         "account": account,
@@ -89,9 +98,9 @@ def property_detail(request, property_id):
     memberships = PropertyMembership.objects.filter(property=prop).select_related(
         "user", "invited_by"
     ).order_by("user__username")
-    activity = ActionLog.objects.filter(
+    activity = _prepare_audit_entries(list(ActionLog.objects.filter(
         payload_snapshot__property_id=prop.pk
-    ).select_related("user").order_by("-created_at")[:25]
+    ).select_related("user").order_by("-created_at")[:25]))
     return render(request, "admin_property_detail.html", {
         "active_page": "admin_console",
         "property": prop,
@@ -264,6 +273,8 @@ def console(request):
 
     audit_paginator = Paginator(audit_queryset, 25)
     audit_page = audit_paginator.get_page(request.GET.get("page", 1))
+    audit_entries = _prepare_audit_entries(list(audit_page.object_list))
+    recent_admin_activity = _prepare_audit_entries(list(ActionLog.objects.select_related("user").order_by("-created_at", "-pk")[:6]))
 
     context = {
         "active_page": "admin_console",
@@ -289,7 +300,8 @@ def console(request):
         "membership_total": membership_paginator.count,
         "membership_filters": {"q": membership_query, "role": membership_role_filter},
         "membership_role_choices": PropertyMembership.Role.choices,
-        "audit_entries": audit_page.object_list,
+        "audit_entries": audit_entries,
+        "recent_admin_activity": recent_admin_activity,
         "audit_page": audit_page,
         "audit_total": audit_paginator.count,
         "audit_action_types": ActionLog.objects.order_by().values_list("action_type", flat=True).distinct(),
