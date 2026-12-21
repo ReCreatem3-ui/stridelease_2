@@ -347,3 +347,37 @@ body[data-theme="dark"] .account-switcher-signout button:hover {
   background:var(--d-s2);
 }
 
+
+
+/* Dark-mode polish for administrator workspace only. */
+body.admin-account[data-theme="dark"] { color:var(--d-t1); background:var(--d-bg); }
+body.admin-account[data-theme="dark"] .app-shell,
+body.admin-account[data-theme="dark"] .main-area,
+body.admin-account[data-theme="dark"] .page-content { background:var(--d-bg); }
+body.admin-account[data-theme="dark"] .sidebar { background:linear-gradient(180deg,#0c1628,#101c31); border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .topbar { background:rgba(14,23,41,.94); border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .page-heading h1,
+body.admin-account[data-theme="dark"] .breadcrumbs strong,
+body.admin-account[data-theme="dark"] .panel-heading h2,
+body.admin-account[data-theme="dark"] .metric-value { color:var(--d-t1); }
+body.admin-account[data-theme="dark"] .heading-subtitle,
+body.admin-account[data-theme="dark"] .panel-heading p,
+body.admin-account[data-theme="dark"] .field-help,
+body.admin-account[data-theme="dark"] .muted { color:var(--d-t3); }
+body.admin-account[data-theme="dark"] :where(.panel,.records-panel,.form-panel,.metric-card,.settings-section,.settings-profile,.notification-page-card,.portfolio-unit-card) { color:var(--d-t1); background:var(--d-s1); border-color:var(--d-line); box-shadow:var(--d-card-shadow); }
+body.admin-account[data-theme="dark"] .metric-label,
+body.admin-account[data-theme="dark"] .field-group label { color:var(--d-t2); }
+body.admin-account[data-theme="dark"] .data-table th { color:var(--d-t3); background:var(--d-s2); border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .data-table td { color:var(--d-t2); border-color:var(--d-line); }
+body.admin-account[data-theme="dark"] .data-table tbody tr:hover { background:rgba(91,157,255,.08); }
+body.admin-account[data-theme="dark"] .text-link,
+body.admin-account[data-theme="dark"] .row-actions a { color:var(--d-acc2); }
+body.admin-account[data-theme="dark"] .button-secondary,
+body.admin-account[data-theme="dark"] .small-action { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2); }
+body.admin-account[data-theme="dark"] .form-input,
+body.admin-account[data-theme="dark"] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+body.admin-account[data-theme="dark"] select,
+body.admin-account[data-theme="dark"] textarea { color:var(--d-t1); background:var(--d-in); border-color:var(--d-line2); }
+@media (max-width:760px) {
+  body.admin-account[data-theme="dark"] .page-content { background:var(--d-bg); }
+}
