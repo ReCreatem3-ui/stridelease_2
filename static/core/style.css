@@ -2491,6 +2491,15 @@ body.admin-account .row-actions a { color:#356fe5; }
 
 
 /* Administrator audit remediation. */
+body.admin-account .page-content { background:#f5f7fb; }
+body.admin-account .sidebar { color:#eaf0fb; background:#111d33; }
+body.admin-account .sidebar .workspace-label { color:#9aacc7; }
+body.admin-account .sidebar .nav-link { color:#d8e2f2; background:transparent; border:0; box-shadow:none; }
+body.admin-account .sidebar .nav-link:hover { color:#fff; background:#1d2c47; }
+body.admin-account .sidebar .nav-link.active { color:#fff; background:#21395d; box-shadow:inset 3px 0 #6da2ff; }
+body.admin-account .sidebar .nav-link svg { color:#a9bddb; }
+body.admin-account .sidebar .drawer-property-form { display:none; }
+body.admin-account .sidebar .sidebar-bottom { background:transparent; border-top:1px solid rgba(255,255,255,.12); }
 body.admin-account .admin-console-page .page-heading h1 { display:block; }
 body.admin-account .admin-console-page .page-heading .eyebrow { font-size:10px; letter-spacing:1px; }
 body.admin-account .admin-console-page .data-table th a { color:inherit; text-decoration:none; white-space:nowrap; }
@@ -2510,6 +2519,9 @@ body.admin-account .admin-overview-activity-list strong, body.admin-account .adm
 body.admin-account .admin-overview-activity-list strong { color:#24344d; font-size:12px; }
 body.admin-account .admin-overview-activity-list span { margin-top:4px; color:#718097; font-size:11px; }
 body.admin-account .admin-overview-quick-actions > a { display:flex; justify-content:space-between; padding:12px 0; border-top:1px solid #e8edf4; color:#285fc4; font-size:12px; font-weight:700; text-decoration:none; }
+body.admin-account .admin-console-page .admin-record-jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
+body.admin-account .admin-console-page .admin-record-jump a { padding:8px 12px; border:1px solid #dce4ef; border-radius:8px; color:#315f9e; background:#fff; font-size:11px; font-weight:700; text-decoration:none; }
+body.admin-account .admin-console-page .admin-record-jump a:hover { border-color:#8fb1e8; background:#f4f8ff; }
 body.admin-account .admin-console-page .table-scroll::after { content:"Swipe horizontally to view more columns"; display:block; padding:7px 10px; color:#738198; background:#f8faff; font-size:10px; text-align:right; }
 @media(max-width:760px) {
  body.admin-account .topbar { color:#1c2a42; background:#fff; border-bottom:1px solid #e2e8f0; }
