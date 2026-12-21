@@ -41,23 +41,74 @@
   }
 
   const installButton = document.querySelector("[data-install-app]");
+  const installHelp = document.querySelector("[data-install-app-help]");
+  const installInstructions = document.querySelector("[data-install-app-instructions]");
+  const installClose = document.querySelector("[data-install-app-close]");
+  const standaloneQuery = window.matchMedia("(display-mode: standalone)");
+  const isInstalled = () => standaloneQuery.matches || window.navigator.standalone === true;
+  const closeInstallHelp = () => {
+    if (installHelp) installHelp.hidden = true;
+    if (installButton) installButton.setAttribute("aria-expanded", "false");
+  };
+  const showInstallHelp = () => {
+    if (!installHelp || !installButton) return;
+    const userAgent = window.navigator.userAgent || "";
+    let instructions = "Open your browser menu and choose “Install app” or “Add to Home screen”.";
+    if (/iPad|iPhone|iPod/.test(userAgent) && !window.MSStream) {
+      instructions = "In Safari, tap Share, then choose “Add to Home Screen”.";
+    } else if (/Android/i.test(userAgent)) {
+      instructions = "Open the browser menu (⋮), then choose “Install app” or “Add to Home screen”.";
+    } else if (/Edg\//.test(userAgent)) {
+      instructions = "In Microsoft Edge, open Settings and more (⋯), then choose Apps → Install this site as an app.";
+    } else if (/Chrome\//.test(userAgent)) {
+      instructions = "In Chrome, use the Install icon in the address bar, or open ⋮ → Cast, save, and share → Install page as app.";
+    }
+    if (installInstructions) installInstructions.textContent = instructions;
+    installHelp.hidden = false;
+    installButton.setAttribute("aria-expanded", "true");
+  };
+  const syncInstallAvailability = () => {
+    if (!installButton) return;
+    installButton.hidden = isInstalled();
+    if (isInstalled()) closeInstallHelp();
+  };
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    if (installButton) installButton.hidden = false;
+    syncInstallAvailability();
   });
   if (installButton) {
     installButton.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
+      if (isInstalled()) return;
+      if (!deferredInstallPrompt) {
+        if (installHelp?.hidden) showInstallHelp();
+        else closeInstallHelp();
+        return;
+      }
+      const promptEvent = deferredInstallPrompt;
       deferredInstallPrompt = null;
-      installButton.hidden = true;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice?.outcome === "accepted") closeInstallHelp();
+        else showInstallHelp();
+      } catch (_) {
+        showInstallHelp();
+      }
     });
+    if (installClose) installClose.addEventListener("click", closeInstallHelp);
+    document.addEventListener("click", (event) => {
+      if (installHelp && !installHelp.hidden && !installHelp.contains(event.target) && !installButton.contains(event.target)) closeInstallHelp();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeInstallHelp();
+    });
+    syncInstallAvailability();
+    standaloneQuery.addEventListener?.("change", syncInstallAvailability);
   }
   window.addEventListener("appinstalled", () => {
-    if (installButton) installButton.hidden = true;
     deferredInstallPrompt = null;
+    syncInstallAvailability();
   });
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
