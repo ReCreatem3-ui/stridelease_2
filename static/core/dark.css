@@ -407,3 +407,20 @@ body.admin-account[data-theme="dark"] .admin-console-page .admin-unlink-confirm 
  body.admin-account[data-theme="dark"] .topbar { color:var(--d-t1); background:var(--d-bg2); border-color:var(--d-line); }
  body.admin-account[data-theme="dark"] .menu-toggle::before, body.admin-account[data-theme="dark"] .mobile-brand, body.admin-account[data-theme="dark"] .topbar .icon-button { color:var(--d-t1); }
 }
+
+
+/* Compact PWA install control and its browser guidance popover */
+body[data-theme="dark"] .install-app-button {
+  color: var(--d-acc2);
+  background: var(--d-s2);
+  border-color: var(--d-line2);
+}
+body[data-theme="dark"] .install-app-button:hover { background: var(--d-s3); }
+body[data-theme="dark"] .install-app-help {
+  color: var(--d-t1);
+  background: var(--d-s1);
+  border-color: var(--d-line2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+}
+body[data-theme="dark"] .install-app-help p,
+body[data-theme="dark"] .install-app-help-close { color: var(--d-t3); }
