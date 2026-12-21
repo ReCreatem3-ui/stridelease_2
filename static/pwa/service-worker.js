@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "stridelease-static-v3";
+const CACHE_NAME = "stridelease-static-v4";
 const STATIC_ASSETS = [
   "/static/core/style.css",
   "/static/core/app.js",
