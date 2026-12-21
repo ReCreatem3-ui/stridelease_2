@@ -1,12 +1,16 @@
 import json
+from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.cache import cache
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from core.currency import CACHE_KEY, convert_amount, exchange_rate, get_exchange_rates
 from core.templatetags.currency_tags import money, money0
+from core.forms import ExpenseForm
+from core.models import Expense, Property, UserPreference
+from django.contrib.auth import get_user_model
 
 
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
@@ -70,3 +74,37 @@ class CurrencyConversionTests(SimpleTestCase):
             self.assertEqual(money("300000", "USD"), "$5,100.00")
         with patch("core.templatetags.currency_tags.convert_amount", return_value=Decimal("5100")):
             self.assertEqual(money0("300000", "USD"), "$5,100")
+
+
+class CurrencyFormConversionTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="currency-manager", password="safe-test-password")
+        self.preference = UserPreference.objects.get(user=self.user)
+        self.preference.currency = "USD"
+        self.preference.save()
+        self.property = Property.objects.create(owner=self.user, name="Currency House", address="1 Currency Road")
+
+    @patch("core.forms.exchange_rate", return_value=(Decimal("0.017"), {"as_of": "test", "stale": False}))
+    def test_new_expense_entered_in_usd_is_stored_as_php(self, _rate):
+        form = ExpenseForm(data={
+            "property": self.property.pk,
+            "unit": "",
+            "category": Expense.Category.MAINTENANCE,
+            "expense_date": date.today().isoformat(),
+            "amount": "5100.00",
+            "notes": "",
+        }, user=self.user)
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["amount"], Decimal("300000.00"))
+
+    @patch("core.forms.exchange_rate", return_value=(Decimal("0.017"), {"as_of": "test", "stale": False}))
+    def test_existing_php_expense_is_prefilled_in_usd_for_editing(self, _rate):
+        expense = Expense.objects.create(
+            property=self.property,
+            category=Expense.Category.MAINTENANCE,
+            expense_date=date.today(),
+            amount=Decimal("300000.00"),
+        )
+        form = ExpenseForm(user=self.user, instance=expense)
+        self.assertEqual(form["amount"].value(), Decimal("5100.00"))
