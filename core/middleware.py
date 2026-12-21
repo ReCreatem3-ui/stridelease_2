@@ -2,6 +2,8 @@ class TenantPortalIsolationMiddleware:
     """Keep tenant-linked accounts out of every property-management route."""
     ALLOWED_PREFIXES = (
         "/tenant-portal/",
+        "/settings/",
+        "/accounts/password-change/",
         "/accounts/logout/",
         "/static/",
         "/media/",

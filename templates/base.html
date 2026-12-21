@@ -25,7 +25,7 @@
 {% if user.is_authenticated and not request.resolver_match.url_name == 'login' %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand desktop-drawer-brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
+    <a class="brand desktop-drawer-brand" href="{% if user.tenant_account %}{% url 'tenant_portal' %}{% else %}{% url 'dashboard' %}{% endif %}" aria-label="Stridelease home">
       {% include "includes/brand_mark.html" %}
       <span class="brand-name">stride<span>lease</span></span>
     </a>
@@ -40,10 +40,10 @@
     {% if user.tenant_account %}
     <div class="workspace-label">MY RENTAL</div>
     <nav class="main-nav tenant-main-nav" aria-label="Tenant navigation">
-      <a class="nav-link" href="{% url 'tenant_portal' %}"><span>Dashboard</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#rental"><span>My Lease</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#payments"><span>Rent &amp; Payments</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#maintenance"><span>Maintenance</span></a>
+      <a class="nav-link {% if active_page == 'tenant_dashboard' %}active{% endif %}" href="{% url 'tenant_portal' %}"><span>Dashboard</span></a>
+      <a class="nav-link {% if active_page == 'tenant_lease' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=lease"><span>My Lease</span></a>
+      <a class="nav-link {% if active_page == 'tenant_payments' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=payments"><span>Rent &amp; Payments</span></a>
+      <a class="nav-link {% if active_page == 'tenant_maintenance' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=maintenance"><span>Maintenance</span></a>
     </nav>
     {% else %}
     <form class="drawer-property-form" method="get" action="{% url 'portfolio' %}">
@@ -96,7 +96,7 @@
   <main class="main-area">
     <header class="topbar">
       <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
-      <a class="mobile-brand" href="{% url 'dashboard' %}">{% block mobile_title %}Stridelease{% endblock %}</a>
+      <a class="mobile-brand" href="{% if user.tenant_account %}{% url 'tenant_portal' %}{% else %}{% url 'dashboard' %}{% endif %}">{% block mobile_title %}Stridelease{% endblock %}</a>
       <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
       <div class="topbar-right">
         <button class="install-app-button" type="button" data-install-app hidden>Install app</button>
@@ -136,10 +136,10 @@
     </section>
     <nav class="mobile-bottom-nav" aria-label="Primary navigation">
       {% if user.tenant_account %}
-      <a href="{% url 'tenant_portal' %}"><span>Home</span></a>
-      <a href="{% url 'tenant_portal' %}#rental"><span>Lease</span></a>
-      <a href="{% url 'tenant_portal' %}#payments"><span>Payments</span></a>
-      <a href="{% url 'settings' %}"><span>Settings</span></a>
+      <a class="{% if active_page == 'tenant_dashboard' %}active{% endif %}" href="{% url 'tenant_portal' %}"><span>Home</span></a>
+      <a class="{% if active_page == 'tenant_lease' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=lease"><span>Lease</span></a>
+      <a class="{% if active_page == 'tenant_payments' %}active{% endif %}" href="{% url 'tenant_portal' %}?section=payments"><span>Payments</span></a>
+      <a class="{% if active_page == 'settings' %}active{% endif %}" href="{% url 'settings' %}"><span>Settings</span></a>
       {% else %}
       <a class="{% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
       <a class="{% if active_page == 'portfolio' %}active{% endif %}" href="{% url 'portfolio' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg><span>Portfolio</span></a>
