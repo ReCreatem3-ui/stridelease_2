@@ -2488,3 +2488,47 @@ body.admin-account .row-actions a { color:#356fe5; }
   body.admin-account .records-panel,
   body.admin-account .form-panel { padding:16px; }
 }
+
+
+/* Administrator audit remediation. */
+body.admin-account .page-content { background:#f5f7fb; }
+body.admin-account .sidebar { color:#eaf0fb; background:#111d33; }
+body.admin-account .sidebar .workspace-label { color:#9aacc7; }
+body.admin-account .sidebar .nav-link { color:#d8e2f2; background:transparent; border:0; box-shadow:none; }
+body.admin-account .sidebar .nav-link:hover { color:#fff; background:#1d2c47; }
+body.admin-account .sidebar .nav-link.active { color:#fff; background:#21395d; box-shadow:inset 3px 0 #6da2ff; }
+body.admin-account .sidebar .nav-link svg { color:#a9bddb; }
+body.admin-account .sidebar .drawer-property-form { display:none; }
+body.admin-account .sidebar .sidebar-bottom { background:transparent; border-top:1px solid rgba(255,255,255,.12); }
+body.admin-account .admin-console-page .page-heading h1 { display:block; }
+body.admin-account .admin-console-page .page-heading .eyebrow { font-size:10px; letter-spacing:1px; }
+body.admin-account .admin-console-page .data-table th a { color:inherit; text-decoration:none; white-space:nowrap; }
+body.admin-account .admin-console-page .data-table th a:hover { color:#285fc4; text-decoration:underline; }
+body.admin-account .admin-console-page .data-table td > a:not(.button) { color:#285fc4; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+body.admin-account .admin-console-page .button-danger { color:#fff; background:#c83b43; border:1px solid #b72e37; }
+body.admin-account .admin-console-page .button-danger:hover { background:#a92d36; }
+body.admin-account .admin-console-page [data-tenant-role-fields] { display:block; }
+body.admin-account .admin-console-page [data-tenant-role-fields][hidden] { display:none; }
+body.admin-account .admin-console-page [data-tenant-role-fields] label, body.admin-account .admin-console-page .admin-unlink-confirm { color:#65748b; font-size:11px; line-height:1.45; white-space:normal; overflow-wrap:anywhere; }
+body.admin-account .admin-console-page .admin-unlink-confirm { display:flex; align-items:flex-start; gap:7px; }
+body.admin-account .admin-console-page .data-table td form[action*="/role/"] { min-width:190px; max-width:280px; display:grid; gap:8px; }
+body.admin-account .admin-console-page .data-table td form[action*="/role/"] select { width:100%; min-width:0; }
+body.admin-account .admin-overview-lower { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr); gap:18px; margin-top:18px; }
+body.admin-account .admin-overview-activity-list article { padding:12px 0; border-top:1px solid #e8edf4; }
+body.admin-account .admin-overview-activity-list strong, body.admin-account .admin-overview-activity-list span { display:block; }
+body.admin-account .admin-overview-activity-list strong { color:#24344d; font-size:12px; }
+body.admin-account .admin-overview-activity-list span { margin-top:4px; color:#718097; font-size:11px; }
+body.admin-account .admin-overview-quick-actions > a { display:flex; justify-content:space-between; padding:12px 0; border-top:1px solid #e8edf4; color:#285fc4; font-size:12px; font-weight:700; text-decoration:none; }
+body.admin-account .admin-console-page .admin-record-jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
+body.admin-account .admin-console-page .admin-record-jump a { padding:8px 12px; border:1px solid #dce4ef; border-radius:8px; color:#315f9e; background:#fff; font-size:11px; font-weight:700; text-decoration:none; }
+body.admin-account .admin-console-page .admin-record-jump a:hover { border-color:#8fb1e8; background:#f4f8ff; }
+body.admin-account .admin-console-page .table-scroll::after { content:"Swipe horizontally to view more columns"; display:block; padding:7px 10px; color:#738198; background:#f8faff; font-size:10px; text-align:right; }
+@media(max-width:760px) {
+ body.admin-account .topbar { color:#1c2a42; background:#fff; border-bottom:1px solid #e2e8f0; }
+ body.admin-account .menu-toggle, body.admin-account .menu-toggle::before { color:#1c2a42; }
+ body.admin-account .mobile-brand { color:#1c2a42; }
+ body.admin-account .topbar .icon-button { color:#263750; }
+ body.admin-account .admin-console-page .page-heading h1 { display:block; font-size:21px; }
+ body.admin-account .admin-overview-lower { grid-template-columns:1fr; }
+ body.admin-account .admin-console-page .data-table { min-width:780px; }
+}

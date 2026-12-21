@@ -1112,7 +1112,7 @@ class AdminAccountManagementTests(TestCase):
         )
         response = self.client.get(reverse("admin_account_detail", args=[self.manager.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "admin.account_activated")
+        self.assertContains(response, "Admin · Account Activated")
         self.assertEqual(response.context["activity_count"], 1)
 
 
@@ -1650,3 +1650,45 @@ class TenantMobileNavigationIconTests(TestCase):
         tenant_bottom_nav = primary_nav.split('{% else %}', 1)[0]
         self.assertEqual(tenant_bottom_nav.count("<svg"), 4)
         self.assertEqual(tenant_bottom_nav.count("</svg>"), 4)
+
+
+
+class AdministratorAuditRemediationTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin-audit-remediation", password="safe-test-password", is_staff=True,
+        )
+        self.client.force_login(self.admin)
+
+    def test_admin_console_configuration_and_overview_controls_render(self):
+        overview = self.client.get(reverse("admin_console"), {"tab": "overview"})
+        self.assertEqual(overview.status_code, 200)
+        self.assertContains(overview, "Recent platform activity")
+        self.assertContains(overview, "Quick actions")
+        configuration = self.client.get(reverse("admin_console"), {"tab": "configuration"})
+        self.assertContains(configuration, 'class="admin-config-form"')
+
+    def test_account_role_form_hides_tenant_record_selector_for_non_tenant(self):
+        get_user_model().objects.create_user(username="role-form-manager", password="safe-test-password")
+        response = self.client.get(reverse("admin_console"), {"tab": "accounts"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-tenant-role-fields hidden')
+
+    def test_admin_mobile_header_and_drawer_navigation_are_present(self):
+        response = self.client.get(reverse("admin_console"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'class="menu-toggle"')
+        self.assertContains(response, 'class="mobile-brand"')
+        self.assertContains(response, 'class="nav-link active" href="/admin-console/"')
+        self.assertNotContains(response, 'No properties yet')
+
+    def test_audit_rows_use_readable_action_and_json_detail(self):
+        ActionLog.objects.create(
+            user=self.admin, action_type="demo.account_seeded",
+            payload_snapshot={"properties": ["Cedar Grove"], "sample": True},
+        )
+        response = self.client.get(reverse("admin_console"), {"tab": "audit"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Demo · Account Seeded")
+        self.assertContains(response, "Cedar Grove")
+        self.assertNotContains(response, "{&#x27;properties&#x27;")

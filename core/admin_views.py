@@ -40,6 +40,15 @@ def _lock_active_platform_administrators(User):
     )
 
 
+
+def _prepare_audit_entries(entries):
+    """Attach human-readable action labels and safely escaped JSON detail text."""
+    for entry in entries:
+        action = (entry.action_type or "").replace(".", " · ").replace("_", " ")
+        entry.display_action = action.strip().title() or "Platform activity"
+        entry.display_payload = json.dumps(entry.payload_snapshot or {}, ensure_ascii=False, indent=2, sort_keys=True, default=str)
+    return entries
+
 def _account_role(user):
     if hasattr(user, "tenant_account"):
         return "Tenant"
@@ -61,7 +70,7 @@ def account_detail(request, user_id):
         "property", "invited_by"
     ).order_by("property__name")
     activity_filter = Q(user=account) | Q(payload_snapshot__target_user_id=account.pk)
-    activity = ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]
+    activity = _prepare_audit_entries(list(ActionLog.objects.filter(activity_filter).select_related("user").order_by("-created_at")[:20]))
     return render(request, "admin_account_detail.html", {
         "active_page": "admin_console",
         "account": account,
@@ -89,9 +98,9 @@ def property_detail(request, property_id):
     memberships = PropertyMembership.objects.filter(property=prop).select_related(
         "user", "invited_by"
     ).order_by("user__username")
-    activity = ActionLog.objects.filter(
+    activity = _prepare_audit_entries(list(ActionLog.objects.filter(
         payload_snapshot__property_id=prop.pk
-    ).select_related("user").order_by("-created_at")[:25]
+    ).select_related("user").order_by("-created_at")[:25]))
     return render(request, "admin_property_detail.html", {
         "active_page": "admin_console",
         "property": prop,
@@ -222,19 +231,31 @@ def console(request):
     membership_paginator = Paginator(memberships_queryset, 25)
     membership_page = membership_paginator.get_page(request.GET.get("membership_page", 1))
     memberships = membership_page.object_list
-    tenant_records_queryset = Tenant.objects.select_related("owner").order_by("company_name", "pk")
+    tenant_sort_options = {"company": "company_name", "contact": "contact_name", "email": "email", "owner": "owner__username"}
+    tenant_sort = request.GET.get("tenant_sort", "company")
+    if tenant_sort not in tenant_sort_options:
+        tenant_sort = "company"
+    tenant_records_queryset = Tenant.objects.select_related("owner").order_by(tenant_sort_options[tenant_sort], "pk")
     tenant_records_paginator = Paginator(tenant_records_queryset, 25)
     tenant_records_page = tenant_records_paginator.get_page(request.GET.get("tenant_page", 1))
 
+    lease_sort_options = {"tenant": "tenant__company_name", "property": "unit__property__name", "status": "status", "start": "start_date", "end": "end_date", "rent": "monthly_rent"}
+    lease_sort = request.GET.get("lease_sort", "start")
+    if lease_sort not in lease_sort_options:
+        lease_sort = "start"
     lease_records_queryset = Lease.objects.select_related(
         "tenant", "unit__property"
-    ).order_by("-start_date", "-pk")
+    ).order_by(lease_sort_options[lease_sort], "-pk")
     lease_records_paginator = Paginator(lease_records_queryset, 25)
     lease_records_page = lease_records_paginator.get_page(request.GET.get("lease_page", 1))
 
+    maintenance_sort_options = {"issue": "issue", "property": "unit__property__name", "priority": "priority", "status": "status", "reported": "created_at"}
+    maintenance_sort = request.GET.get("maintenance_sort", "reported")
+    if maintenance_sort not in maintenance_sort_options:
+        maintenance_sort = "reported"
     maintenance_records_queryset = MaintenanceRequest.objects.exclude(
         status=MaintenanceRequest.Status.DONE
-    ).select_related("unit__property").order_by("-created_at", "-pk")
+    ).select_related("unit__property").order_by(maintenance_sort_options[maintenance_sort], "-pk")
     maintenance_records_paginator = Paginator(maintenance_records_queryset, 25)
     maintenance_records_page = maintenance_records_paginator.get_page(
         request.GET.get("maintenance_page", 1)
@@ -264,6 +285,8 @@ def console(request):
 
     audit_paginator = Paginator(audit_queryset, 25)
     audit_page = audit_paginator.get_page(request.GET.get("page", 1))
+    audit_entries = _prepare_audit_entries(list(audit_page.object_list))
+    recent_admin_activity = _prepare_audit_entries(list(ActionLog.objects.select_related("user").order_by("-created_at", "-pk")[:6]))
 
     context = {
         "active_page": "admin_console",
@@ -275,6 +298,9 @@ def console(request):
         "tenant_records": Tenant.objects.order_by("company_name")[:300],
         "tenant_records_page": tenant_records_page,
         "tenant_records_total": tenant_records_paginator.count,
+        "tenant_sort": tenant_sort,
+        "lease_sort": lease_sort,
+        "maintenance_sort": maintenance_sort,
         "lease_records_page": lease_records_page,
         "lease_records_total": lease_records_paginator.count,
         "maintenance_records_page": maintenance_records_page,
@@ -289,7 +315,8 @@ def console(request):
         "membership_total": membership_paginator.count,
         "membership_filters": {"q": membership_query, "role": membership_role_filter},
         "membership_role_choices": PropertyMembership.Role.choices,
-        "audit_entries": audit_page.object_list,
+        "audit_entries": audit_entries,
+        "recent_admin_activity": recent_admin_activity,
         "audit_page": audit_page,
         "audit_total": audit_paginator.count,
         "audit_action_types": ActionLog.objects.order_by().values_list("action_type", flat=True).distinct(),
