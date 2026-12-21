@@ -459,10 +459,10 @@ class AccountSwitcherTests(TestCase):
         response = self.client.get(reverse("login"))
         self.assertRedirects(response, reverse("tenant_portal"))
 
-    def test_remembered_account_links_request_add_account_mode(self):
+    def test_account_menu_renders_history_mount_for_remembered_accounts(self):
         self.client.force_login(self.manager)
         response = self.client.get(reverse("dashboard"))
-        self.assertContains(response, "&amp;add_account=1")
+        self.assertContains(response, 'data-account-switcher-history')
 
     def test_account_switcher_does_not_embed_passwords_or_tokens(self):
         self.client.force_login(self.manager)
