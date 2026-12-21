@@ -346,3 +346,58 @@ body[data-theme="dark"] .account-switcher-history-item:focus-visible,
 body[data-theme="dark"] .account-switcher-signout button:hover {
   background:var(--d-s2);
 }
+
+
+/* Platform-wide dark-mode refinement, shared by all authenticated roles and auth screens. */
+body[data-theme="dark"] {
+  --sl-brand:#78aaff;
+  --sl-ink:var(--d-t1);
+  --sl-muted:var(--d-t3);
+  --sl-line:var(--d-line);
+  --sl-canvas:var(--d-bg);
+  --sl-surface:var(--d-s1);
+  color:var(--d-t1);
+  background:var(--d-bg);
+}
+body[data-theme="dark"] .app-shell,
+body[data-theme="dark"] .main-area,
+body[data-theme="dark"] .page-content { background:var(--d-bg); }
+body[data-theme="dark"] .sidebar { background:linear-gradient(180deg,#0c1628,#101c31); border-color:var(--d-line); }
+body[data-theme="dark"] .topbar { background:rgba(14,23,41,.94); border-color:var(--d-line); }
+body[data-theme="dark"] .page-heading h1,
+body[data-theme="dark"] .breadcrumbs strong,
+body[data-theme="dark"] .panel-heading h2,
+body[data-theme="dark"] .metric-value,
+body[data-theme="dark"] .login-card h1 { color:var(--d-t1); }
+body[data-theme="dark"] .heading-subtitle,
+body[data-theme="dark"] .panel-heading p,
+body[data-theme="dark"] .field-help,
+body[data-theme="dark"] .muted { color:var(--d-t3); }
+body[data-theme="dark"] :where(.panel,.records-panel,.form-panel,.metric-card,.tenant-panel,.tenant-stat-card,.settings-section,.settings-profile,.settings-reference-profile,.settings-reference-row,.login-card,.delete-panel,.notification-page-card,.portfolio-unit-card) {
+  color:var(--d-t1);
+  background:var(--d-s1);
+  border-color:var(--d-line);
+  box-shadow:var(--d-card-shadow);
+}
+body[data-theme="dark"] .metric-label,
+body[data-theme="dark"] .field-group label { color:var(--d-t2); }
+body[data-theme="dark"] .data-table th { color:var(--d-t3); background:var(--d-s2); border-color:var(--d-line); }
+body[data-theme="dark"] .data-table td { color:var(--d-t2); border-color:var(--d-line); }
+body[data-theme="dark"] .data-table tbody tr:hover { background:rgba(91,157,255,.08); }
+body[data-theme="dark"] .text-link,
+body[data-theme="dark"] .row-actions a { color:var(--d-acc2); }
+body[data-theme="dark"] .button-secondary,
+body[data-theme="dark"] .small-action { color:var(--d-t1); background:var(--d-s2); border-color:var(--d-line2); }
+body[data-theme="dark"] .form-input,
+body[data-theme="dark"] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+body[data-theme="dark"] select,
+body[data-theme="dark"] textarea { color:var(--d-t1); background:var(--d-in); border-color:var(--d-line2); }
+body[data-theme="dark"] .login-page {
+  background:
+    radial-gradient(ellipse at 12% 10%,rgba(91,157,255,.12),transparent 38%),
+    radial-gradient(ellipse at 88% 88%,rgba(74,222,154,.07),transparent 34%),
+    var(--d-bg);
+}
+body[data-theme="dark"] .login-card { background:var(--d-s1); border-color:var(--d-line); }
+body[data-theme="dark"] .messages .message { color:var(--d-green); background:var(--d-green-bg); border-color:var(--d-line2); }
+body[data-theme="dark"] :where(button,a,input,select,textarea):focus-visible { outline-color:rgba(141,184,255,.55); }
