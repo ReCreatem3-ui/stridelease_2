@@ -40,23 +40,28 @@
     });
   }
 
-  const installButton = document.querySelector("[data-install-app]");
+  const installButtons = [...document.querySelectorAll("[data-install-app]")];
+  const setInstallButtonsVisible = (visible) => installButtons.forEach((button) => {
+    button.hidden = !visible;
+  });
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    if (installButton) installButton.hidden = false;
+    setInstallButtonsVisible(true);
   });
-  if (installButton) {
-    installButton.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installButton.hidden = true;
-    });
-  }
+  installButtons.forEach((button) => button.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+    } finally {
+      setInstallButtonsVisible(false);
+    }
+  }));
   window.addEventListener("appinstalled", () => {
-    if (installButton) installButton.hidden = true;
+    setInstallButtonsVisible(false);
     deferredInstallPrompt = null;
   });
 
