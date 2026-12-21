@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="{% static 'core/dark.css' %}">
   <script src="{% static 'core/app.js' %}" defer></script>
 </head>
-<body class="{% block body_class %}{% endblock %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}" data-currency="{{ user.preferences.currency|default:'PHP' }}">
+<body class="{% block body_class %}{% endblock %}{% if user.is_staff or user.is_superuser %} admin-account{% endif %}" data-theme-preference="{{ user.preferences.theme|default:'system' }}" data-theme="{{ user.preferences.theme|default:'system' }}" data-currency="{{ user.preferences.currency|default:'PHP' }}">
 {% if user.is_authenticated and not request.resolver_match.url_name == 'login' %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
