@@ -763,21 +763,28 @@ def update_maintenance_status(request, request_id):
 def settings(request):
     preferences, _created = UserPreference.objects.get_or_create(user=request.user)
     if request.method == "POST":
+        is_tenant = hasattr(request.user, "tenant_account")
         choice_fields = {
             "theme": UserPreference.Theme,
             "currency": UserPreference.Currency,
             "date_format": UserPreference.DateFormat,
             "time_format": UserPreference.TimeFormat,
-            "default_landing_page": UserPreference.LandingPage,
-            "default_portfolio_filter": UserPreference.PortfolioFilter,
-            "default_payment_view": UserPreference.PaymentView,
-            "default_lease_duration": UserPreference.LeaseDuration,
-            "default_maintenance_priority": UserPreference.MaintenancePriority,
             "dashboard_density": UserPreference.Density,
         }
+        if not is_tenant:
+            choice_fields.update({
+                "default_landing_page": UserPreference.LandingPage,
+                "default_portfolio_filter": UserPreference.PortfolioFilter,
+                "default_payment_view": UserPreference.PaymentView,
+                "default_lease_duration": UserPreference.LeaseDuration,
+                "default_maintenance_priority": UserPreference.MaintenancePriority,
+            })
         boolean_fields = (
-            "lease_expiry_alerts", "overdue_rent_alerts", "payment_received_alerts",
-            "maintenance_updates", "vacancy_alerts", "in_app_notifications",
+            ("maintenance_updates", "in_app_notifications")
+            if is_tenant else (
+                "lease_expiry_alerts", "overdue_rent_alerts", "payment_received_alerts",
+                "maintenance_updates", "vacancy_alerts", "in_app_notifications",
+            )
         )
         updates = {}
         errors = []
@@ -795,7 +802,8 @@ def settings(request):
             updates["language"] = language
         for field in boolean_fields:
             updates[field] = request.POST.get(field) == "on"
-        for field, default, maximum in (("reminder_lease_days", 30, 90), ("reminder_rent_days", 3, 30)):
+        reminder_fields = (("reminder_rent_days", 3, 30),) if is_tenant else (("reminder_lease_days", 30, 90), ("reminder_rent_days", 3, 30))
+        for field, default, maximum in reminder_fields:
             raw_value = request.POST.get(field, str(default))
             try:
                 value = int(raw_value)
@@ -819,6 +827,7 @@ def settings(request):
         "landing_page_choices": UserPreference.LandingPage.choices,
         "portfolio_filter_choices": UserPreference.PortfolioFilter.choices,
         "payment_view_choices": UserPreference.PaymentView.choices,
+        "is_tenant": hasattr(request.user, "tenant_account"),
     })
 
 
@@ -1013,30 +1022,17 @@ def tenant_portal(request):
     tenant = account.tenant
     UserPreference.objects.get_or_create(user=request.user)
     active_properties = Property.objects.filter(is_suspended=False)
-    leases = Lease.objects.filter(
-        tenant=tenant, unit__property__in=active_properties
-    ).select_related("unit__property").order_by("-start_date")
+    leases = Lease.objects.filter(tenant=tenant, unit__property__in=active_properties).select_related("unit__property").order_by("-start_date")
     active_lease = leases.filter(status__in=[Lease.Status.ACTIVE, Lease.Status.EXPIRING_SOON]).order_by("-end_date").first()
-    payments = Payment.objects.filter(
-        lease__tenant=tenant, lease__unit__property__in=active_properties
-    ).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:30]
-    maintenance_queryset = MaintenanceRequest.objects.filter(
-        unit__leases__tenant=tenant, unit__property__in=active_properties
-    ).select_related("unit__property").distinct().order_by("-created_at")
-    maintenance_requests = maintenance_queryset[:30]
-    outstanding_total = Payment.objects.filter(
-        lease__tenant=tenant,
-        lease__unit__property__in=active_properties,
-        status__in=[Payment.Status.PENDING, Payment.Status.OVERDUE],
-    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    paid_total = Payment.objects.filter(
-        lease__tenant=tenant,
-        lease__unit__property__in=active_properties,
-        status=Payment.Status.PAID,
-    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    open_maintenance_count = maintenance_queryset.exclude(
-        status=MaintenanceRequest.Status.DONE
-    ).count()
+    payments = Payment.objects.filter(lease__tenant=tenant, lease__unit__property__in=active_properties).select_related("lease__unit__property").order_by("-payment_date", "-created_at")[:50]
+    maintenance_queryset = MaintenanceRequest.objects.filter(unit__leases__tenant=tenant, unit__property__in=active_properties).select_related("unit__property").distinct().order_by("-created_at")
+    maintenance_requests = maintenance_queryset[:50]
+    outstanding_total = Payment.objects.filter(lease__tenant=tenant, lease__unit__property__in=active_properties, status__in=[Payment.Status.PENDING, Payment.Status.OVERDUE]).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    paid_total = Payment.objects.filter(lease__tenant=tenant, lease__unit__property__in=active_properties, status=Payment.Status.PAID).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+    open_maintenance_count = maintenance_queryset.exclude(status=MaintenanceRequest.Status.DONE).count()
+    section = request.GET.get("section", "dashboard")
+    if section not in {"dashboard", "lease", "payments", "maintenance"}:
+        section = "dashboard"
     if request.method == "POST":
         issue = request.POST.get("issue", "").strip()
         details = request.POST.get("details", "").strip()
@@ -1044,15 +1040,21 @@ def tenant_portal(request):
             messages.error(request, "You need an active lease to submit a maintenance request.")
         elif not issue or len(issue) > 160:
             messages.error(request, "Enter an issue (up to 160 characters).")
+        elif len(details) > 2000:
+            messages.error(request, "Please keep the additional details under 2,000 characters.")
         else:
             item = MaintenanceRequest.objects.create(unit=active_lease.unit, issue=issue, details=details, priority=MaintenanceRequest.Priority.NORMAL)
             MaintenanceHistory.objects.create(request=item, changed_by=request.user, from_status="", to_status=MaintenanceRequest.Status.OPEN, note="Submitted by tenant")
             ActionLog.objects.create(user=request.user, action_type="tenant.maintenance_submitted", payload_snapshot={"request_id": item.pk, "tenant_id": tenant.pk})
             messages.success(request, "Your maintenance request has been submitted.")
-            return redirect("tenant_portal")
+            return redirect(f"{reverse('tenant_portal')}?section=maintenance")
+        section = "maintenance"
+    page_titles = {"dashboard": "Dashboard", "lease": "My Lease", "payments": "Rent & Payments", "maintenance": "Maintenance"}
     return render(request, "tenant_portal.html", {
-        "tenant": tenant, "leases": leases, "active_lease": active_lease,
-        "payments": payments, "maintenance_requests": maintenance_requests,
+        "active_page": f"tenant_{section}", "tenant_section": section,
+        "tenant_page_title": page_titles[section], "tenant": tenant,
+        "leases": leases, "active_lease": active_lease, "payments": payments,
+        "maintenance_requests": maintenance_requests,
         "outstanding_total": outstanding_total, "paid_total": paid_total,
         "open_maintenance_count": open_maintenance_count,
     })
