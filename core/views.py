@@ -499,6 +499,9 @@ def queue_renewal(request, lease_id):
 
 
 def _build_notifications(user):
+    # Platform administrators use the Admin Console audit feed, not portfolio alerts.
+    if user.is_staff and not hasattr(user, "tenant_account"):
+        return []
     preferences, _created = UserPreference.objects.get_or_create(user=user)
     today = timezone.localdate()
     lease_cutoff = today + timedelta(days=preferences.reminder_lease_days)
