@@ -15,7 +15,7 @@ class TenantPortalIsolationMiddleware:
     def __call__(self, request):
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated and hasattr(user, "tenant_account"):
-            if request.path == "/accounts/login/":
+            if request.path == "/accounts/login/" and request.GET.get("add_account") != "1":
                 from django.shortcuts import redirect
                 return redirect("tenant_portal")
             if not request.path.startswith(self.ALLOWED_PREFIXES):
