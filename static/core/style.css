@@ -2446,3 +2446,45 @@ body[data-theme="dark"] .admin-confirm-dialog .admin-confirm-actions [data-admin
   .admin-console-page .admin-audit-filter-actions { grid-template-columns:1fr; }
 }
 
+
+
+/* Administrator workspace polish only; manager and tenant workspaces keep their existing design. */
+body.admin-account { color:#18263d; background:#f5f7fb; line-height:1.5; }
+body.admin-account .app-shell,
+body.admin-account .main-area { background:#f5f7fb; }
+body.admin-account .sidebar { background:#111d33; border-right:1px solid rgba(255,255,255,.06); }
+body.admin-account .topbar { background:rgba(255,255,255,.94); border-bottom-color:#e4eaf2; }
+body.admin-account .page-content { width:100%; max-width:1540px; padding:32px clamp(18px,3vw,42px) 48px; }
+body.admin-account .page-heading { gap:16px; margin-bottom:23px; }
+body.admin-account .page-heading h1 { color:#18263d; font-size:clamp(22px,2vw,27px); line-height:1.2; letter-spacing:-.7px; }
+body.admin-account .heading-subtitle { color:#738198; line-height:1.65; max-width:760px; }
+body.admin-account :where(.panel,.records-panel,.form-panel,.metric-card,.settings-section,.settings-profile,.notification-page-card,.portfolio-unit-card) { border-radius:14px; border-color:#e4eaf2; box-shadow:0 5px 20px rgba(23,43,77,.055); }
+body.admin-account .metric-card,
+body.admin-account .panel,
+body.admin-account .records-panel,
+body.admin-account .form-panel { background:#fff; }
+body.admin-account .metric-card { min-height:132px; padding:19px; }
+body.admin-account .metric-label { color:#687891; font-size:11px; font-weight:600; }
+body.admin-account .metric-value { color:#18263d; font-size:clamp(23px,2vw,29px); }
+body.admin-account .panel-heading h2 { color:#18263d; font-size:14px; }
+body.admin-account .panel-heading p,
+body.admin-account .muted,
+body.admin-account .field-help { color:#738198; line-height:1.6; }
+body.admin-account .button { min-height:40px; padding:0 16px; border-radius:9px; font-size:12px; }
+body.admin-account .button-primary { background:#356fe5; box-shadow:0 4px 10px rgba(53,111,229,.17); }
+body.admin-account .form-input { min-height:40px; border-radius:8px; font-size:12px; }
+body.admin-account .data-table th { padding:12px; color:#77869c; background:#f8faff; font-size:9px; letter-spacing:.65px; }
+body.admin-account .data-table td { padding:13px 12px; font-size:11px; }
+body.admin-account .data-table tbody tr:hover { background:#f8faff; }
+body.admin-account .text-link,
+body.admin-account .row-actions a { color:#356fe5; }
+@media (max-width:760px) {
+  body.admin-account .page-content { padding:22px 16px calc(38px + env(safe-area-inset-bottom)); }
+  body.admin-account .metric-grid { gap:11px; }
+  body.admin-account .metric-card { min-height:116px; padding:15px; }
+  body.admin-account .cash-panel,
+  body.admin-account .expiring-panel,
+  body.admin-account .activity-panel,
+  body.admin-account .records-panel,
+  body.admin-account .form-panel { padding:16px; }
+}
