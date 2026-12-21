@@ -25,7 +25,7 @@
 {% if user.is_authenticated and not request.resolver_match.url_name == 'login' %}
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand desktop-drawer-brand" href="{% url 'dashboard' %}" aria-label="Stridelease home">
+    <a class="brand desktop-drawer-brand" href="{% if user.tenant_account %}{% url 'tenant_portal' %}{% else %}{% url 'dashboard' %}{% endif %}" aria-label="Stridelease home">
       {% include "includes/brand_mark.html" %}
       <span class="brand-name">stride<span>lease</span></span>
     </a>
@@ -41,9 +41,9 @@
     <div class="workspace-label">MY RENTAL</div>
     <nav class="main-nav tenant-main-nav" aria-label="Tenant navigation">
       <a class="nav-link" href="{% url 'tenant_portal' %}"><span>Dashboard</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#rental"><span>My Lease</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#payments"><span>Rent &amp; Payments</span></a>
-      <a class="nav-link" href="{% url 'tenant_portal' %}#maintenance"><span>Maintenance</span></a>
+      <a class="nav-link" href="{% url 'tenant_portal' %}?section=lease"><span>My Lease</span></a>
+      <a class="nav-link" href="{% url 'tenant_portal' %}?section=payments"><span>Rent &amp; Payments</span></a>
+      <a class="nav-link" href="{% url 'tenant_portal' %}?section=maintenance"><span>Maintenance</span></a>
     </nav>
     {% else %}
     <form class="drawer-property-form" method="get" action="{% url 'portfolio' %}">
@@ -96,7 +96,7 @@
   <main class="main-area">
     <header class="topbar">
       <button class="menu-toggle" data-menu-toggle aria-label="Toggle navigation">☰</button>
-      <a class="mobile-brand" href="{% url 'dashboard' %}">{% block mobile_title %}Stridelease{% endblock %}</a>
+      <a class="mobile-brand" href="{% if user.tenant_account %}{% url 'tenant_portal' %}{% else %}{% url 'dashboard' %}{% endif %}">{% block mobile_title %}Stridelease{% endblock %}</a>
       <div class="breadcrumbs"><span>Workspace</span><span class="crumb-slash">/</span><strong>{% block breadcrumb %}Overview{% endblock %}</strong></div>
       <div class="topbar-right">
         <button class="install-app-button" type="button" data-install-app hidden>Install app</button>
