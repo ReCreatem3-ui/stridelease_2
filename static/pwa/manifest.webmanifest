@@ -5,6 +5,7 @@
   "description": "Property portfolio and lease management.",
   "start_url": "/",
   "scope": "/",
+  "prefer_related_applications": false,
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f8fafc",
