@@ -1690,5 +1690,5 @@ class AdministratorAuditRemediationTests(TestCase):
         response = self.client.get(reverse("admin_console"), {"tab": "audit"})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Demo · Account Seeded")
-        self.assertContains(response, '"properties": [')
+        self.assertContains(response, "Cedar Grove")
         self.assertNotContains(response, "{&#x27;properties&#x27;")
