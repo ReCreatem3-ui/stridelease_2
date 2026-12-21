@@ -1112,7 +1112,7 @@ class AdminAccountManagementTests(TestCase):
         )
         response = self.client.get(reverse("admin_account_detail", args=[self.manager.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "admin.account_activated")
+        self.assertContains(response, "Admin · Account Activated")
         self.assertEqual(response.context["activity_count"], 1)
 
 
